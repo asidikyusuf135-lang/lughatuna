@@ -1,0 +1,1870 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Prototipe aplikasi belajar Bahasa Arab LUGHATUNA dengan progres tersimpan di akun, pelajaran berharakat, kuis, XP, dan kartu Uslub. Tampilan mobile berbahasa Indonesia dengan maskot kucing.">
+<title>LUGHAТUNA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --green:#1E7A4C; --green-deep:#0F4D31; --green-soft:#DDEFE4; --ink:#141414; --paper:#F4F5F1; --white:#FFFFFF; --wrong:#B33A3A; --wrong-soft:#F7E1E1; --gold:#FFE08A; --muted:#6a6f6a; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --paper:#0E1411; --white:#17201B; --ink:#F2F4F1; --green-soft:#1B3527; --wrong-soft:#3A1F1F; --gold:#6B5A1E; --muted:#A3ABA5; }
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; min-height:100%; }
+  body { font-family:"Nunito", system-ui, sans-serif; background:var(--paper); color:var(--ink); display:flex; justify-content:center; }
+  #app { width:100%; max-width:440px; min-height:100vh; display:flex; flex-direction:column; background:var(--white); }
+  .screen { flex:1; padding:20px 20px 104px; display:flex; flex-direction:column; gap:16px; }
+  .arab { font-family:"Amiri", serif; direction:rtl; line-height:1.9; }
+  .lg { font-size:30px; }
+  h1 { font-size:24px; margin:4px 0 0; font-weight:800; }
+  h2 { font-size:18px; margin:0; font-weight:800; }
+  p { margin:0; line-height:1.6; }
+  .muted { color:var(--muted); font-size:14px; }
+  .card { border:2px solid var(--ink); border-radius:18px; padding:16px; background:var(--white); }
+  .card.soft { background:var(--green-soft); border-color:var(--green-deep); }
+  .card.clickable { cursor:pointer; text-align:left; font:inherit; color:inherit; width:100%; }
+  .btn { font:inherit; font-weight:800; font-size:16px; color:var(--ink); background:var(--white); border:2px solid var(--ink); border-radius:14px; padding:14px 18px; width:100%; cursor:pointer; box-shadow:0 4px 0 var(--ink); }
+  .btn:active { transform:translateY(3px); box-shadow:0 1px 0 var(--ink); }
+  .btn.primary { background:var(--green); color:#fff; border-color:var(--green-deep); box-shadow:0 4px 0 var(--green-deep); }
+  .btn.primary:active { box-shadow:0 1px 0 var(--green-deep); }
+  .btn.small { width:auto; padding:8px 12px; font-size:14px; box-shadow:0 2px 0 var(--ink); }
+  .btn.ghost { background:none; border-color:transparent; box-shadow:none; color:var(--green-deep); }
+  .btn.danger { color:var(--wrong); }
+  .btn.choice { text-align:left; font-weight:700; }
+  .btn.correct { background:var(--green-soft); border-color:var(--green-deep); box-shadow:0 4px 0 var(--green-deep); }
+  .btn.wrong { background:var(--wrong-soft); border-color:var(--wrong); box-shadow:0 4px 0 var(--wrong); }
+  .btn:disabled { cursor:default; }
+  .row { display:flex; align-items:center; gap:12px; }
+  .grow { flex:1; }
+  .push { margin-top:auto; }
+  .bar { height:12px; background:var(--green-soft); border-radius:99px; overflow:hidden; border:2px solid var(--ink); }
+  .bar > span { display:block; height:100%; background:var(--green); transition:width .4s ease; }
+  .pill { font-size:13px; font-weight:800; padding:4px 10px; border-radius:99px; border:2px solid var(--ink); background:var(--white); white-space:nowrap; }
+  .pill.xp { background:var(--gold); }
+  .topbar { display:flex; align-items:center; gap:10px; padding:16px 16px 0; }
+  .topbar .back { font:inherit; font-size:22px; background:none; border:0; cursor:pointer; padding:4px 8px; color:var(--ink); }
+  .feedback { border-radius:14px; padding:14px; font-weight:700; }
+  .feedback.no { background:var(--wrong-soft); color:var(--wrong); }
+  .feedback small { display:block; color:var(--ink); font-weight:600; margin-top:6px; }
+  .mistake { border:2px solid var(--wrong); border-radius:14px; padding:12px; background:var(--wrong-soft); }
+  nav.bottom { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:440px; display:flex; background:var(--white); border-top:2px solid var(--ink); z-index:5; }
+  nav.bottom button { flex:1; background:none; border:0; padding:10px 4px 12px; font:inherit; font-size:12px; font-weight:800; color:var(--muted); cursor:pointer; }
+  nav.bottom button.on { color:var(--green-deep); }
+  nav.bottom .ic { display:block; font-size:20px; margin-bottom:2px; }
+  .mascot { width:128px; height:128px; margin:0 auto; display:block; }
+  .mascot.bounce { animation:bounce .6s ease; }
+  @keyframes bounce { 0%{transform:translateY(0)} 40%{transform:translateY(-14px)} 100%{transform:translateY(0)} }
+  .dots { display:flex; justify-content:center; gap:8px; }
+  .dots span { width:10px; height:10px; border-radius:50%; border:2px solid var(--ink); background:var(--white); }
+  .dots span.on { background:var(--green); }
+  .toast { position:fixed; top:16px; left:50%; transform:translateX(-50%); max-width:400px; width:calc(100% - 32px); padding:12px 16px; border-radius:14px; border:2px solid var(--ink); background:var(--white); font-weight:800; z-index:9; text-align:center; }
+  .ikon { font-size:36px; width:52px; text-align:center; flex-shrink:0; display:inline-block; animation:bob 2.6s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
+  button:focus-visible { outline:3px solid var(--green); outline-offset:2px; }
+  .bubble { max-width:85%; padding:12px; border-radius:16px; border:2px solid var(--ink); background:var(--white); }
+  .bubble.left { align-self:flex-start; }
+  .bubble.right { align-self:flex-end; background:var(--green-soft); }
+  .chat { display:flex; flex-direction:column; gap:10px; }
+  .comic-panel { border:4px solid #141414; border-radius:8px; background-image: radial-gradient(rgba(20,20,20,.12) 1.5px, transparent 1.5px); background-size: 12px 12px; box-shadow: 6px 6px 0 #141414; padding:14px; }
+  .comic-cap { display:inline-block; background:#FFFFFF; border:3px solid #141414; padding:6px 10px; font-weight:800; box-shadow:3px 3px 0 #141414; font-size:14px; }
+  .comic-bubble { position:relative; background:#FFFFFF; border:3px solid #141414; border-radius:18px; padding:12px 14px; box-shadow:4px 4px 0 #141414; max-width:78%; }
+  .comic-bubble::after { content:""; position:absolute; bottom:-16px; border:12px solid transparent; border-top-color:#141414; border-bottom:0; }
+  .comic-bubble.left::after { left:18px; }
+  .comic-bubble.right::after { right:18px; }
+  .comic-bubble.right { background:#FFE08A; }
+  .comic-av { width:44px; height:44px; border-radius:50%; border:3px solid #141414; background:#FFFFFF; display:flex; align-items:center; justify-content:center; font-size:24px; flex-shrink:0; box-shadow:2px 2px 0 #141414; }
+  .comic-sfx { font-family: Impact, 'Arial Black', Nunito, sans-serif; font-weight:900; color:#FF4D4D; text-shadow: 2px 2px 0 #141414; font-size:30px; text-align:center; transform: rotate(-4deg); }
+  .vn-stage { position:relative; }
+  .vn-b { position:absolute; max-width:46%; padding:6px 8px; border:3px solid #141414; border-radius:10px; box-shadow:2px 2px 0 #141414; font-size:14px; font-weight:800; line-height:1.4; }
+  .vn-b small { display:block; font-weight:600; color:#333; margin-top:2px; }
+  .vn-l { left:4px; top:4px; background:#8BD35A; }
+  .vn-r { right:4px; top:4px; background:#F3F07A; }
+  .vn-narr { background:#E9C9E8; border:3px solid #141414; border-radius:8px; padding:10px; text-align:center; font-weight:700; box-shadow:3px 3px 0 #141414; }
+  .vn-choice { background:#F3F07A !important; border-color:#141414 !important; box-shadow:4px 4px 0 #141414 !important; color:#141414 !important; }
+  .comic-panel, .comic-panel *, .vn-narr, .vn-b, .vn-b *, .comic-bubble, .comic-bubble *, .comic-cap, .vn-choice, .vn-choice *, .comic-sfx { color:#141414 !important; }
+  .comic-panel .muted, .vn-b small, .comic-bubble .muted, .vn-choice .muted { color:#333 !important; }
+  #app { overflow-x: hidden; }
+  @keyframes walk { 0% { transform: translateX(0); } 45% { transform: translateX(var(--dx)); } 55% { transform: translateX(var(--dx)); } 100% { transform: translateX(0); } }
+  .book { display:none; }
+  .mascot ellipse { transform-box: fill-box; transform-origin: 50% 50%; animation: breathe 3s ease-in-out infinite; }
+  .mascot circle { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 4s infinite; }
+  .mascot polygon { transform-box: fill-box; transform-origin: 50% 100%; animation: twitch 5s infinite; }
+  .mascot .tail { transform-box: fill-box; transform-origin: 0% 100%; animation: wag 2.4s ease-in-out infinite; }
+  .act-hop { animation: hop .6s ease-in-out 3; }
+  .act-wiggle { animation: wiggle .5s ease-in-out 4; }
+  @keyframes breathe { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(1.03); } }
+  @keyframes blink { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+  @keyframes twitch { 0%,85%,100% { transform: rotate(0deg); } 88% { transform: rotate(-8deg); } 92% { transform: rotate(0deg); } }
+  @keyframes wag { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(10deg); } }
+  @keyframes hop { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+  @keyframes wiggle { 0%,100% { transform: rotate(0deg); } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+  .act-read .book { display:block; }
+  .act-look { animation: look 1.2s ease-in-out; }
+  .act-sway { animation: sway 1s ease-in-out 2; }
+  @keyframes look { 0%,100% { transform:translateX(0); } 30% { transform:translateX(-12px); } 70% { transform:translateX(12px); } }
+  @keyframes sway { 0%,100% { transform:rotate(0deg); } 50% { transform:rotate(7deg); } }
+  @media (prefers-reduced-motion: reduce) { .act-look, .act-sway { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="bottom" id="nav" hidden></nav>
+
+<script>
+// ===== DATA MATERI: tambah pelajaran dengan menambah objek di sini =====
+const LEVELS = [
+  { id: 1, nama: "Takallam 1", sub: "Dasar", desc: "Kamu sudah bisa membaca huruf hijaiyah dan ingin mulai berkomunikasi.", aktif: true },
+  { id: 2, nama: "Takallam 2", sub: "Menengah", desc: "Kamu sudah punya kosakata dasar dan ingin lebih lancar.", aktif: true },
+  { id: 3, nama: "Takallam 3", sub: "Master", desc: "Kamu ingin mendalami percakapan dan uslub tingkat lanjut.", aktif: false }
+];
+
+const UNITS = [
+  { id: "u1", level: 1, nama: "Ta'aruf", desc: "Perkenalan dan sapaan", pelajaran: [
+    { id: "u1l1", judul: "Sapaan", penjelasan: "Kata-kata untuk menyapa dan menjawab sapaan.",
+      kosakata: [
+        { arab: "مَرْحَبًا", latin: "marḥaban", arti: "halo / selamat datang" },
+        { arab: "شُكْرًا", latin: "syukran", arti: "terima kasih" },
+        { arab: "نَعَم", latin: "naʿam", arti: "ya" },
+        { arab: "لَا", latin: "lā", arti: "tidak" }
+      ],
+      contoh: [{ arab: "شُكْرًا جَزِيلًا", arti: "Terima kasih banyak." }],
+      kuis: [
+        { tanya: "Kata mana yang berarti \"terima kasih\"?", pilihan: ["لَا", "نَعَم", "شُكْرًا", "مَرْحَبًا"], benar: 2, jelas: "شُكْرًا berarti \"terima kasih\"." },
+        { tanya: "Apa arti نَعَم?", pilihan: ["tidak", "ya", "halo", "maaf"], benar: 1, jelas: "نَعَم berarti \"ya\"." },
+        { tanya: "Apa arti لَا?", pilihan: ["ya", "tidak", "saya", "nama"], benar: 1, jelas: "لَا berarti \"tidak\"." }
+      ] },
+    { id: "u1l2", judul: "Perkenalan diri", penjelasan: "Dipakai saat memperkenalkan diri dan menyebut nama.",
+      kosakata: [
+        { arab: "أَنَا", latin: "anā", arti: "saya" },
+        { arab: "اِسْمِي", latin: "ismī", arti: "nama saya" },
+        { arab: "أَنْتَ", latin: "anta", arti: "kamu (laki-laki)" }
+      ],
+      contoh: [{ arab: "أَنَا طَالِبٌ", arti: "Saya seorang pelajar." }],
+      kuis: [
+        { tanya: "Apa arti أَنَا?", pilihan: ["saya", "kamu", "dia", "ya"], benar: 0, jelas: "أَنَا berarti \"saya\"." },
+        { tanya: "Apa arti اِسْمِي?", pilihan: ["umur saya", "nama saya", "rumah saya", "teman saya"], benar: 1, jelas: "اِسْمِي berarti \"nama saya\"." },
+        { tanya: "Kata mana yang berarti \"kamu (laki-laki)\"?", pilihan: ["أَنَا", "أَنْتَ", "اِسْمِي", "نَعَم"], benar: 1, jelas: "أَنْتَ berarti \"kamu (laki-laki)\"." }
+      ] }
+  ]},
+  { id: "u2", level: 1, nama: "Keluarga", desc: "Anggota keluarga inti", pelajaran: [
+    { id: "u2l1", judul: "Orang tua dan saudara", penjelasan: "Kata dasar untuk ayah, ibu, dan saudara.",
+      kosakata: [
+        { arab: "أَبٌ", latin: "ab", arti: "ayah" },
+        { arab: "أُمٌّ", latin: "umm", arti: "ibu" },
+        { arab: "أَخٌ", latin: "akh", arti: "saudara laki-laki" },
+        { arab: "أُخْتٌ", latin: "ukht", arti: "saudara perempuan" }
+      ],
+      contoh: [{ arab: "هَذَا أَبِي", arti: "Ini ayah saya." }, { arab: "هَذِهِ أُمِّي", arti: "Ini ibu saya." }, { arab: "هَذَا أَخِي", arti: "Ini saudara laki-laki saya." }, { arab: "هَذِهِ أُخْتِي", arti: "Ini saudara perempuan saya." }],
+      kuis: [
+        { tanya: "Apa arti أُمٌّ?", pilihan: ["ayah", "ibu", "kakak", "adik"], benar: 1, jelas: "أُمٌّ berarti \"ibu\"." },
+        { tanya: "Kata mana yang berarti \"saudara perempuan\"?", pilihan: ["أَخٌ", "أَبٌ", "أُخْتٌ", "أُمٌّ"], benar: 2, jelas: "أُخْتٌ berarti \"saudara perempuan\"." },
+        { tanya: "Apa arti أَبٌ?", pilihan: ["ibu", "ayah", "paman", "nenek"], benar: 1, jelas: "أَبٌ berarti \"ayah\"." }
+      ] }
+  ]},
+  { id: "u3", level: 1, nama: "Angka 1-12", desc: "Bilangan 1 sampai 12", pelajaran: [
+    { id: "u3l1", judul: "Angka 1 sampai 5", penjelasan: "Lima angka pertama dalam Bahasa Arab.",
+      kosakata: [
+        { arab: "وَاحِدٌ", latin: "wāḥid", arti: "satu" },
+        { arab: "اِثْنَانِ", latin: "iṡnān", arti: "dua" },
+        { arab: "ثَلَاثَةٌ", latin: "ṡalāṡah", arti: "tiga" },
+        { arab: "أَرْبَعَةٌ", latin: "arbaʿah", arti: "empat" },
+        { arab: "خَمْسَةٌ", latin: "khamsah", arti: "lima" }
+      ],
+      contoh: [{ arab: "عِنْدِي ثَلَاثَةُ أَقْلَامٍ", arti: "Saya punya tiga pulpen." }],
+      kuis: [
+        { tanya: "Apa arti ثَلَاثَةٌ?", pilihan: ["dua", "tiga", "empat", "lima"], benar: 1, jelas: "ثَلَاثَةٌ berarti \"tiga\"." },
+        { tanya: "Apa arti خَمْسَةٌ?", pilihan: ["satu", "lima", "enam", "tujuh"], benar: 1, jelas: "خَمْسَةٌ berarti \"lima\"." },
+        { tanya: "Kata mana yang berarti \"empat\"?", pilihan: ["وَاحِدٌ", "أَرْبَعَةٌ", "اِثْنَانِ", "خَمْسَةٌ"], benar: 1, jelas: "أَرْبَعَةٌ berarti \"empat\"." },
+        { tanya: "Apa arti وَاحِدٌ?", pilihan: ["satu", "dua", "tiga", "nol"], benar: 0, jelas: "وَاحِدٌ berarti \"satu\"." }
+      ] }
+  ]},
+  { id: "u4", level: 1, nama: "Makanan", desc: "Makanan dan minuman", pelajaran: [
+    { id: "u4l1", judul: "Makanan dan minuman", penjelasan: "Kosakata untuk memesan dan menyebut makanan sehari-hari.",
+      kosakata: [
+        { arab: "مَاءٌ", latin: "māʾ", arti: "air" },
+        { arab: "خُبْزٌ", latin: "khubz", arti: "roti" },
+        { arab: "تَمْرٌ", latin: "tamr", arti: "kurma" },
+        { arab: "حَلِيبٌ", latin: "ḥalīb", arti: "susu" }
+      ],
+      contoh: [{ arab: "أُرِيدُ مَاءً", arti: "Saya mau air." }],
+      kuis: [
+        { tanya: "Apa arti مَاءٌ?", pilihan: ["roti", "air", "susu", "kurma"], benar: 1, jelas: "مَاءٌ berarti \"air\"." },
+        { tanya: "Apa arti حَلِيبٌ?", pilihan: ["susu", "kurma", "roti", "teh"], benar: 0, jelas: "حَلِيبٌ berarti \"susu\"." },
+        { tanya: "Kata mana yang berarti \"roti\"?", pilihan: ["تَمْرٌ", "مَاءٌ", "خُبْزٌ", "حَلِيبٌ"], benar: 2, jelas: "خُبْزٌ berarti \"roti\"." }
+      ] }
+  ]},
+  { id: "u5", level: 1, nama: "Waktu", desc: "Hari dan waktu", pelajaran: [
+    { id: "u5l1", judul: "Hari dalam seminggu", penjelasan: "Nama-nama hari yang sering dipakai dalam percakapan.",
+      kosakata: [
+        { arab: "اَلْيَوْمَ", latin: "al-yawma", arti: "hari ini" },
+        { arab: "غَدًا", latin: "ghadan", arti: "besok" },
+        { arab: "اَلْأَحَدُ", latin: "al-aḥad", arti: "hari Ahad" },
+        { arab: "اَلْجُمْعَةُ", latin: "al-jumʿah", arti: "hari Jumat" }
+      ],
+      contoh: [{ arab: "اَلْيَوْمَ الْجُمْعَةُ", arti: "Hari ini hari Jumat." }],
+      kuis: [
+        { tanya: "Apa arti غَدًا?", pilihan: ["kemarin", "hari ini", "besok", "minggu"], benar: 2, jelas: "غَدًا berarti \"besok\"." },
+        { tanya: "Apa arti اَلْيَوْمَ?", pilihan: ["hari ini", "besok", "lusa", "malam"], benar: 0, jelas: "اَلْيَوْمَ berarti \"hari ini\"." },
+        { tanya: "Kata mana yang berarti \"hari Jumat\"?", pilihan: ["اَلْأَحَدُ", "اَلْجُمْعَةُ", "غَدًا", "اَلْيَوْمَ"], benar: 1, jelas: "اَلْجُمْعَةُ berarti \"hari Jumat\"." }
+      ] }
+  ]},
+  { id: "u6", level: 1, nama: "Jam", desc: "Menyebut jam", pelajaran: [
+    { id: "u6l1", judul: "Menanyakan dan menyebut jam", penjelasan: "Untuk menanyakan jam, pakai كَمِ السَّاعَةُ؟ Setengah jam disebut وَالنِّصْفُ.",
+      kosakata: [
+        { arab: "اَلسَّاعَةُ", latin: "as-sāʿah", arti: "jam" },
+        { arab: "اَلْآنَ", latin: "al-ān", arti: "sekarang" },
+        { arab: "صَبَاحًا", latin: "ṣabāḥan", arti: "pagi" },
+        { arab: "مَسَاءً", latin: "masāʾan", arti: "sore / malam" },
+        { arab: "اَلنِّصْفُ", latin: "an-niṣf", arti: "setengah" }
+      ],
+      contoh: [{ arab: "كَمِ السَّاعَةُ الْآنَ؟ اَلسَّاعَةُ الثَّالِثَةُ وَالنِّصْفُ", arti: "Sekarang jam berapa? Pukul tiga lewat setengah." }],
+      kuis: [
+        { tanya: "Apa arti اَلسَّاعَةُ?", pilihan: ["hari", "jam", "bulan", "tahun"], benar: 1, jelas: "اَلسَّاعَةُ berarti \"jam\"." },
+        { tanya: "Apa arti اَلْآنَ?", pilihan: ["kemarin", "besok", "sekarang", "nanti"], benar: 2, jelas: "اَلْآنَ berarti \"sekarang\"." },
+        { tanya: "Apa arti صَبَاحًا?", pilihan: ["sore", "pagi", "siang", "malam"], benar: 1, jelas: "صَبَاحًا berarti \"pagi\"." },
+        { tanya: "Kalimat mana yang artinya \"Sekarang jam berapa?\"", pilihan: ["مَا اسْمُكَ؟", "كَمِ السَّاعَةُ الْآنَ؟", "أَيْنَ الْبَيْتُ؟", "مَنْ أَنْتَ؟"], benar: 1, jelas: "كَمِ السَّاعَةُ الْآنَ؟ berarti \"sekarang jam berapa?\"." }
+      ] }
+  ]},
+  { id: "u7", level: 1, nama: "Bulan", desc: "Nama-nama bulan", pelajaran: [
+    { id: "u7l1", judul: "Nama bulan", penjelasan: "Nama bulan Masehi dalam Bahasa Arab Fusha. Untuk menyebut bulan, pakai فِي شَهْرِ (di bulan).",
+      kosakata: [
+        { arab: "يَنَايِرُ", latin: "yanāyir", arti: "Januari" },
+        { arab: "فَبْرَايِرُ", latin: "fabrāyir", arti: "Februari" },
+        { arab: "مَارِسُ", latin: "māris", arti: "Maret" },
+        { arab: "أَبْرِيلُ", latin: "abrīl", arti: "April" },
+        { arab: "شَهْرٌ", latin: "shahr", arti: "bulan" }
+      ],
+      contoh: [{ arab: "فِي شَهْرِ مَارِسَ", arti: "Di bulan Maret." }],
+      kuis: [
+        { tanya: "Apa arti شَهْرٌ?", pilihan: ["minggu", "bulan", "tahun", "hari"], benar: 1, jelas: "شَهْرٌ berarti \"bulan\"." },
+        { tanya: "Kata mana yang berarti \"Maret\"?", pilihan: ["يَنَايِرُ", "أَبْرِيلُ", "مَارِسُ", "فَبْرَايِرُ"], benar: 2, jelas: "مَارِسُ berarti \"Maret\"." },
+        { tanya: "Apa arti أَبْرِيلُ?", pilihan: ["Januari", "April", "Februari", "Mei"], benar: 1, jelas: "أَبْرِيلُ berarti \"April\"." }
+      ] }
+  ]},
+  { id: "u8", level: 1, nama: "Perasaan", desc: "Mengungkapkan perasaan", pelajaran: [
+    { id: "u8l1", judul: "Apa yang kamu rasakan", penjelasan: "Pakai أَنَا diikuti kata sifat. Untuk perempuan, akhiran ة ditambahkan, misalnya سَعِيدَةٌ.",
+      kosakata: [
+        { arab: "سَعِيدٌ", latin: "saʿīd", arti: "senang / bahagia" },
+        { arab: "حَزِينٌ", latin: "ḥazīn", arti: "sedih" },
+        { arab: "غَاضِبٌ", latin: "ghāḍib", arti: "marah" },
+        { arab: "جَائِعٌ", latin: "jāʾiʿ", arti: "lapar" },
+        { arab: "مُتْعَبٌ", latin: "mutʿab", arti: "lelah" }
+      ],
+      contoh: [{ arab: "أَنَا جَائِعٌ الْآنَ", arti: "Saya lapar sekarang." }],
+      kuis: [
+        { tanya: "Apa arti حَزِينٌ?", pilihan: ["senang", "sedih", "marah", "lapar"], benar: 1, jelas: "حَزِينٌ berarti \"sedih\"." },
+        { tanya: "Kalimat mana yang artinya \"Saya lapar\"?", pilihan: ["أَنَا سَعِيدٌ", "أَنَا جَائِعٌ", "أَنَا غَاضِبٌ", "أَنَا حَزِينٌ"], benar: 1, jelas: "أَنَا جَائِعٌ berarti \"saya lapar\"." },
+        { tanya: "Apa arti غَاضِبٌ?", pilihan: ["lelah", "marah", "senang", "sedih"], benar: 1, jelas: "غَاضِبٌ berarti \"marah\"." }
+      ] }
+  ]}
+];
+
+const IKON_EXTRA = { "enam": "6️⃣", "tujuh": "7️⃣", "delapan": "8️⃣", "sembilan": "9️⃣", "sepuluh": "🔟", "sebelas": "1️⃣1️⃣", "dua belas": "1️⃣2️⃣" };
+UNITS.find(u => u.id === "u3").pelajaran.push(
+  { id: "u9l1", judul: "Angka 6 sampai 10", penjelasan: "Lima angka berikutnya dalam Bahasa Arab.",
+    kosakata: [
+      { arab: "سِتَّةٌ", latin: "sittah", arti: "enam" },
+      { arab: "سَبْعَةٌ", latin: "sabʿah", arti: "tujuh" },
+      { arab: "ثَمَانِيَةٌ", latin: "thamāniyah", arti: "delapan" },
+      { arab: "تِسْعَةٌ", latin: "tisʿah", arti: "sembilan" },
+      { arab: "عَشَرَةٌ", latin: "ʿasharah", arti: "sepuluh" }
+    ],
+    contoh: [{ arab: "عِنْدِي سَبْعَةُ كُتُبٍ", arti: "Saya punya tujuh buku." }],
+    kuis: [
+      { tanya: "Apa arti سَبْعَةٌ?", pilihan: ["tujuh", "delapan", "enam", "sembilan"], benar: 0, jelas: "سَبْعَةٌ berarti tujuh." },
+      { tanya: "Kata mana yang berarti sepuluh?", pilihan: ["تِسْعَةٌ", "عَشَرَةٌ", "سِتَّةٌ", "ثَمَانِيَةٌ"], benar: 1, jelas: "عَشَرَةٌ berarti sepuluh." },
+      { tanya: "Apa arti تِسْعَةٌ?", pilihan: ["delapan", "sembilan", "sepuluh", "tujuh"], benar: 1, jelas: "تِسْعَةٌ berarti sembilan." }
+    ] },
+  { id: "u9l2", judul: "Angka 11 dan 12", penjelasan: "Angka 11 dan 12 memakai bentuk gabungan dengan kata عَشَرَ.",
+    kosakata: [
+      { arab: "أَحَدَ عَشَرَ", latin: "aḥada ʿashara", arti: "sebelas" },
+      { arab: "اِثْنَا عَشَرَ", latin: "ithnā ʿashara", arti: "dua belas" }
+    ],
+    contoh: [{ arab: "عِنْدِي اِثْنَا عَشَرَ كِتَابًا", arti: "Saya punya dua belas buku." }],
+    kuis: [
+      { tanya: "Apa arti أَحَدَ عَشَرَ?", pilihan: ["sepuluh", "sebelas", "dua belas", "sembilan"], benar: 1, jelas: "أَحَدَ عَشَرَ berarti sebelas." },
+      { tanya: "Kata mana yang berarti dua belas?", pilihan: ["أَحَدَ عَشَرَ", "عَشَرَةٌ", "اِثْنَا عَشَرَ", "تِسْعَةٌ"], benar: 2, jelas: "اِثْنَا عَشَرَ berarti dua belas." }
+    ] }
+);
+
+const IKON_EXTRA2 = { "sekolah": "🏫", "universitas": "🎓", "kantor": "🏢", "perpustakaan": "📚", "rumah sakit": "🏥", "pasar": "🛒", "bandara": "✈️", "stasiun": "🚉", "rumah": "🏠", "gedung": "🏛️", "di mana": "📍" };
+UNITS.push({ id: "u10", level: 1, nama: "Tempat", desc: "Tempat yang sering dikunjungi", pelajaran: [
+  { id: "u10l1", judul: "Sekolah dan kampus", penjelasan: "Kosakata untuk tempat belajar dan bekerja.",
+    kosakata: [
+      { arab: "مَدْرَسَةٌ", latin: "madrasah", arti: "sekolah" },
+      { arab: "جَامِعَةٌ", latin: "jāmiʿah", arti: "universitas" },
+      { arab: "مَكْتَبٌ", latin: "maktab", arti: "kantor" },
+      { arab: "مَكْتَبَةٌ", latin: "maktabah", arti: "perpustakaan" }
+    ],
+    contoh: [{ arab: "أَنَا فِي الْمَدْرَسَةِ", arti: "Saya di sekolah." }],
+    kuis: [
+      { tanya: "Apa arti مَدْرَسَةٌ?", pilihan: ["sekolah", "rumah sakit", "masjid", "pasar"], benar: 0, jelas: "مَدْرَسَةٌ berarti sekolah." },
+      { tanya: "Apa arti جَامِعَةٌ?", pilihan: ["universitas", "perpustakaan", "kantor", "bandara"], benar: 0, jelas: "جَامِعَةٌ berarti universitas." },
+      { tanya: "Kalimat mana yang artinya saya di sekolah?", pilihan: ["أَنَا فِي الْمَدْرَسَةِ", "أَيْنَ الْمُسْتَشْفَى؟", "أَنَا جَائِعٌ", "هَذَا بَيْتِي"], benar: 0, jelas: "أَنَا فِي الْمَدْرَسَةِ berarti saya di sekolah." }
+    ] },
+  { id: "u10l2", judul: "Rumah sakit dan tempat umum", penjelasan: "Untuk menanyakan lokasi, pakai أَيْنَ (di mana).",
+    kosakata: [
+      { arab: "مُسْتَشْفًى", latin: "mustashfā", arti: "rumah sakit" },
+      { arab: "مَسْجِدٌ", latin: "masjid", arti: "masjid" },
+      { arab: "سُوقٌ", latin: "sūq", arti: "pasar" },
+      { arab: "مَطَارٌ", latin: "maṭār", arti: "bandara" },
+      { arab: "مَبْنًى", latin: "mabnā", arti: "gedung" },
+      { arab: "مَحَطَّةٌ", latin: "maḥaṭṭah", arti: "stasiun" },
+      { arab: "أَيْنَ", latin: "ayna", arti: "di mana" }
+    ],
+    contoh: [{ arab: "أَيْنَ الْمُسْتَشْفَى؟", arti: "Di mana rumah sakit?" }],
+    kuis: [
+      { tanya: "Apa arti مُسْتَشْفًى?", pilihan: ["rumah sakit", "masjid", "pasar", "bandara"], benar: 0, jelas: "مُسْتَشْفًى berarti rumah sakit." },
+      { tanya: "Kata mana yang berarti pasar?", pilihan: ["سُوقٌ", "مَطَارٌ", "مَسْجِدٌ", "بَيْتٌ"], benar: 0, jelas: "سُوقٌ berarti pasar." },
+      { tanya: "Apa arti أَيْنَ?", pilihan: ["di mana", "kapan", "siapa", "apa"], benar: 0, jelas: "أَيْنَ berarti di mana." }
+    ] }
+] });
+
+const IKON_EXTRA3 = { "mobil": "🚗", "bus": "🚌", "kereta": "🚆", "sepeda": "🚲", "toko": "🏪", "restoran": "🍴", "kafe": "☕", "apotek": "💊" };
+UNITS.push({ id: "u11", level: 1, nama: "Transportasi dan belanja", desc: "Kendaraan, toko, dan tempat makan", pelajaran: [
+  { id: "u11l1", judul: "Kendaraan", penjelasan: "Kosakata untuk menyebut kendaraan. Untuk mengatakan ingin naik, pakai أُرِيدُ أَنْ (saya ingin).",
+    kosakata: [
+      { arab: "سَيَّارَةٌ", latin: "sayyārah", arti: "mobil" },
+      { arab: "حَافِلَةٌ", latin: "ḥāfilah", arti: "bus" },
+      { arab: "قِطْارٌ", latin: "qiṭār", arti: "kereta" },
+      { arab: "دَّرَّاجَةٌ", latin: "darrājah", arti: "sepeda" }
+    ],
+    contoh: [{ arab: "أُرِيدُ أَنْ أَرْكَبَ الْحَافِلَةَ", arti: "Saya ingin naik bus." }],
+    kuis: [
+      { tanya: "Apa arti سَيَّارَةٌ?", pilihan: ["mobil", "bus", "sepeda", "kereta"], benar: 0, jelas: "سَيَّارَةٌ berarti mobil." },
+      { tanya: "Kata mana yang berarti kereta?", pilihan: ["سَيَّارَةٌ", "قِطْارٌ", "حَافِلَةٌ", "دَّرَّاجَةٌ"], benar: 1, jelas: "قِطْارٌ berarti kereta." },
+      { tanya: "Apa arti دَّرَّاجَةٌ?", pilihan: ["sepeda", "motor", "mobil", "bus"], benar: 0, jelas: "دَّرَّاجَةٌ berarti sepeda." }
+    ] },
+  { id: "u11l2", judul: "Toko dan tempat makan", penjelasan: "Kosakata untuk belanja, makan, dan membeli obat.",
+    kosakata: [
+      { arab: "مَتْجَرٌ", latin: "matjar", arti: "toko" },
+      { arab: "مَطْعَمٌ", latin: "maṭʿam", arti: "restoran" },
+      { arab: "مَقْهَى", latin: "maqhā", arti: "kafe" },
+      { arab: "صَيْدَلِيَّةٌ", latin: "ayḏalīyah", arti: "apotek" }
+    ],
+    contoh: [{ arab: "أَيْنَ الصَّيْدَلِيَّةُ؟", arti: "Di mana apotek?" }],
+    kuis: [
+      { tanya: "Apa arti مَتْجَرٌ?", pilihan: ["toko", "restoran", "kafe", "apotek"], benar: 0, jelas: "مَتْجَرٌ berarti toko." },
+      { tanya: "Kata mana yang berarti apotek?", pilihan: ["مَقْهَى", "صَيْدَلِيَّةٌ", "مَطْعَمٌ", "مَتْجَرٌ"], benar: 1, jelas: "صَيْدَلِيَّةٌ berarti apotek." },
+      { tanya: "Apa arti مَطْعَمٌ?", pilihan: ["toko", "restoran", "kafe", "apotek"], benar: 1, jelas: "مَطْعَمٌ berarti restoran." }
+    ] }
+] });
+
+const IKON_EXTRA4 = { "nama": "🪪", "dari": "📍", "umur": "🎂", "tahun": "📆", "hobi": "🎨", "cita-cita": "⭐", "dokter": "🩺", "guru": "👨‍🏫" };
+const L3 = { id: "u1l3", judul: "Memperkenalkan diri", penjelasan: "Ganti bagian yang dicetak sesuai dirimu. Pola dasarnya: اِسْمِي (nama saya), أَنَا مِنْ (saya berasal dari), عُمْرِي (umur saya), هِوَايَتِي (hobi saya), حُلْمِي (cita-cita saya).",
+  kosakata: [
+    { arab: "اِسْم", latin: "ism", arti: "nama" },
+    { arab: "مِنْ", latin: "min", arti: "dari" },
+    { arab: "عُمْر", latin: "ʿumr", arti: "umur" },
+    { arab: "سَنَةٌ", latin: "sanah", arti: "tahun" },
+    { arab: "هِوَايَةٌ", latin: "hiwāyah", arti: "hobi" },
+    { arab: "حُلْم", latin: "ḥulm", arti: "cita-cita" },
+    { arab: "طَبِيبٌ", latin: "ṭabīb", arti: "dokter" },
+    { arab: "مُعَلِّمٌ", latin: "muʿallim", arti: "guru" }
+  ],
+  contoh: [
+    { arab: "اِسْمِي أَحْمَدُ", arti: "Nama saya Ahmad. (ganti dengan namamu)" },
+    { arab: "أَنَا مِنْ إِنْدُونِيسِيَا", arti: "Saya berasal dari Indonesia." },
+    { arab: "عُمْرِي عِشْرُونَ سَنَةً", arti: "Umur saya dua puluh tahun." },
+    { arab: "هِوَايَتِي الْقِرَاءُةُ", arti: "Hobi saya membaca." },
+    { arab: "حُلْمِي أَنْ أَكُونَ طَبِيبًا", arti: "Cita-cita saya menjadi dokter." }
+  ],
+  kuis: [
+    { tanya: "Apa arti اِسْمٌ?", pilihan: ["nama", "umur", "alamat", "hobi"], benar: 0, jelas: "اِسْمٌ berarti nama." },
+    { tanya: "Kalimat mana yang artinya saya berasal dari Indonesia?", pilihan: ["أَنَا مِنْ إِنْدُونِيسِيَا", "أَنَا طَالِبٌ", "عُمْرِي عِشْرُونَ سَنَةً", "هِوَايَتِي الْقِرَاءُةُ"], benar: 0, jelas: "أَنَا مِنْ إِنْدُونِيسِيَا berarti saya berasal dari Indonesia." },
+    { tanya: "Apa arti هِوَايَةٌ?", pilihan: ["hobi", "cita-cita", "umur", "nama"], benar: 0, jelas: "هِوَايَةٌ berarti hobi." },
+    { tanya: "Apa arti حُلْمٌ?", pilihan: ["cita-cita", "hobi", "dokter", "tahun"], benar: 0, jelas: "حُلْمٌ berarti cita-cita." }
+  ]
+};
+const L2 = UNITS.find(u => u.id === "u1").pelajaran.find(p => p.id === "u1l2");
+L2.judul = "Perkenalan diri";
+L2.penjelasan = L3.penjelasan;
+L2.kosakata = L2.kosakata.concat(L3.kosakata);
+L2.contoh = L2.contoh.concat(L3.contoh);
+L2.kuis = L2.kuis.concat(L3.kuis);
+
+const IKON_EXTRA5 = { "kakek": "👴", "nenek": "👵", "paman (om)": "🧔", "bibi (tante)": "🙎‍♀️" };
+UNITS.find(u => u.id === "u2").pelajaran.push({ id: "u2l2", judul: "Kakek, nenek, paman, dan bibi", penjelasan: "Kata untuk kakek, nenek, dan saudara orang tua. Bibi (tante) bisa خَالَةٌ (dari pihak ibu) atau عَمَّةٌ (dari pihak ayah), dan paman (om) bisa خَالٌ atau عَمٌّ.",
+  kosakata: [
+    { arab: "جَدٌّ", latin: "jadd", arti: "kakek" },
+    { arab: "جَدَّةٌ", latin: "jaddah", arti: "nenek" },
+    { arab: "عَمٌّ", latin: "ʿamm", arti: "paman (om)" },
+    { arab: "خَالَةٌ", latin: "khālah", arti: "bibi (tante)" }
+  ],
+  contoh: [
+    { arab: "هَذَا جَدِّي", arti: "Ini kakek saya." },
+    { arab: "هَذِهِ جَدَّتِي", arti: "Ini nenek saya." },
+    { arab: "هَذَا عَمِّي", arti: "Ini paman saya." },
+    { arab: "هَذِهِ خَالَتِي", arti: "Ini bibi saya." }
+  ],
+  kuis: [
+    { tanya: "Apa arti جَدٌّ?", pilihan: ["kakek", "nenek", "paman (om)", "bibi (tante)"], benar: 0, jelas: "جَدٌّ berarti kakek." },
+    { tanya: "Apa arti جَدَّةٌ?", pilihan: ["kakek", "nenek", "paman (om)", "bibi (tante)"], benar: 1, jelas: "جَدَّةٌ berarti nenek." },
+    { tanya: "Kata mana yang berarti bibi (tante)?", pilihan: ["عَمٌّ", "خَالَةٌ", "جَدٌّ", "أُمٌّ"], benar: 1, jelas: "خَالَةٌ berarti bibi (tante)." }
+  ]
+});
+
+const KATA_KERJA = {
+  "u1l1": [{ m: "قَالَ", d: "يَقُولُ", a: "berkata" }, { m: "ذَهَبَ", d: "يَذْهَبُ", a: "pergi" }, { m: "جَاءَ", d: "يَجِيءُ", a: "datang" }, { m: "سَلَّمَ", d: "يُسَلِّمُ", a: "memberi salam" }],
+  "u1l2": [{ m: "سَمِعَ", d: "يَسْمَعُ", a: "mendengar" }, { m: "عَرَفَ", d: "يَعْرِفُ", a: "mengenal" }, { m: "دَرَسَ", d: "يَدْرُسُ", a: "belajar" }, { m: "كَتَبَ", d: "يَكْتُبُ", a: "menulis" }],
+  "u2l1": [{ m: "تَزَوَّجَ", d: "يَتَزَوَّجُ", a: "menikah" }, { m: "سَكَنَ", d: "يَسْكُنُ", a: "tinggal" }, { m: "أَحَبَّ", d: "يُحِبُّ", a: "mencintai" }, { m: "لَعِبَ", d: "يَلْعَبُ", a: "bermain" }],
+  "u2l2": [{ m: "وُلِدَ", d: "يُولَدُ", a: "lahir" }, { m: "مَاتَ", d: "يَمُوتُ", a: "meninggal" }, { m: "زَارَ", d: "يَزُورُ", a: "mengunjungi" }, { m: "تَكَلَّمَ", d: "يَتَكَلَّمُ", a: "berbicara" }],
+  "u3l1": [{ m: "عَدَّ", d: "يَعُدُّ", a: "menghitung" }, { m: "أَخَذَ", d: "يَأْخُذُ", a: "mengambil" }, { m: "أَعْطَى", d: "يُعْطِي", a: "memberi" }, { m: "حَسِبَ", d: "يَحْسِبُ", a: "mengira" }],
+  "u9l1": [{ m: "جَمَعَ", d: "يَجْمَعُ", a: "menjumlahkan" }, { m: "طَرَحَ", d: "يَطْرَحُ", a: "mengurangi" }, { m: "ضَرَبَ", d: "يَضْرِبُ", a: "mengalikan" }, { m: "قَسَمَ", d: "يَقْسِمُ", a: "membagi" }],
+  "u9l2": [{ m: "صَارَ", d: "يَصِيرُ", a: "menjadi" }, { m: "بَقِيَ", d: "يَبْقَى", a: "tersisa" }, { m: "كَانَ", d: "يَكُونُ", a: "adalah" }, { m: "وَجَدَ", d: "يَجِدُ", a: "menemukan" }],
+  "u4l1": [{ m: "أَكَلَ", d: "يَأْكُلُ", a: "makan" }, { m: "شَرِبَ", d: "يَشْرَبُ", a: "minum" }, { m: "طَبَخَ", d: "يَطْبُخُ", a: "memasak" }, { m: "اِشْتَرَى", d: "يَشْتَرِي", a: "membeli" }],
+  "u5l1": [{ m: "اِسْتَيْقَظَ", d: "يَسْتَيْقِظُ", a: "bangun" }, { m: "نَامَ", d: "يَنَامُ", a: "tidur" }, { m: "مَرَّ", d: "يَمُرُّ", a: "berlalu" }, { m: "بَاتَ", d: "يَبِيتُ", a: "bermalam" }],
+  "u6l1": [{ m: "اِنْتَظَرَ", d: "يَنْتَظِرُ", a: "menunggu" }, { m: "بَدَأَ", d: "يَبْدَأُ", a: "memulai" }, { m: "اِنْتَهَى", d: "يَنْتَهِي", a: "selesai" }, { m: "رَجَعَ", d: "يَرْجِعُ", a: "pulang" }],
+  "u7l1": [{ m: "حَدَثَ", d: "يَحْدُثُ", a: "terjadi" }, { m: "مَضَى", d: "يَمْضِي", a: "berlalu" }, { m: "اِحْتَفَلَ", d: "يَحْتَفِلُ", a: "merayakan" }, { m: "صَامَ", d: "يَصُومُ", a: "berpuasa" }],
+  "u8l1": [{ m: "فَرِحَ", d: "يَفْرَحُ", a: "merasa senang" }, { m: "حَزِنَ", d: "يَحْزَنُ", a: "merasa sedih" }, { m: "غَضِبَ", d: "يَغْضَبُ", a: "marah" }, { m: "خَافَ", d: "يَخَافُ", a: "takut" }],
+  "u10l1": [{ m: "قَرَأَ", d: "يَقْرَأُ", a: "membaca" }, { m: "عَمِلَ", d: "يَعْمَلُ", a: "bekerja" }, { m: "دَخَلَ", d: "يَدْخُلُ", a: "masuk" }, { m: "خَرَجَ", d: "يَخْرُجُ", a: "keluar" }],
+  "u10l2": [{ m: "وَصَلَ", d: "يَصِلُ", a: "tiba" }, { m: "سَافَرَ", d: "يُسَافِرُ", a: "bepergian" }, { m: "مَشَى", d: "يَمْشِي", a: "berjalan" }, { m: "وَقَفَ", d: "يَقِفُ", a: "berhenti" }],
+  "u11l1": [{ m: "رَكِبَ", d: "يَرْكَبُ", a: "menaiki" }, { m: "سَارَ", d: "يَسِيرُ", a: "berjalan" }, { m: "قَادَ", d: "يَقُودُ", a: "mengemudikan" }, { m: "حَمَلَ", d: "يَحْمِلُ", a: "membawa" }],
+  "u11l2": [{ m: "بَاعَ", d: "يَبِيعُ", a: "menjual" }, { m: "دَفَعَ", d: "يَدْفَعُ", a: "membayar" }, { m: "طَلَبَ", d: "يَطْلُبُ", a: "memesan" }, { m: "اِشْتَرَى", d: "يَشْتَرِي", a: "membeli" }]
+};
+
+const KALIMAT_KOMPLEKS = {
+  "u1l1": { arab: "قَالَ الْمُعَلِّمُ مَرْحَبًا لِلطُّلَّابِ", arti: "Guru berkata halo kepada para murid." },
+  "u1l2": { arab: "أَنَا أَسْكُنُ فِي مَكَاسَّارَ وَأَدْرُسُ فِي الْجَامِعَةِ", arti: "Saya tinggal di Makassar dan belajar di universitas." },
+  "u2l1": { arab: "أَبِي يَعْمَلُ مُعَلِّمًا وَأُمِّي تَعْمَلُ طَبِيبَةً", arti: "Ayah saya bekerja sebagai guru dan ibu saya bekerja sebagai dokter." },
+  "u2l2": { arab: "جَدِّي وَجَدَّتِي يَسْكُنَانِ فِي الْقَرْيَةِ", arti: "Kakek dan nenek saya tinggal di desa." },
+  "u3l1": { arab: "عِنْدِي خَمْسَةُ كُتُبٍ وَثَلَاثَةُ أَقْلَامٍ", arti: "Saya punya lima buku dan tiga pulpen." },
+  "u9l1": { arab: "عِنْدِي سِتَّةُ أَصْدِقَاءَ وَثَمَانِيَةُ كُتُبٍ", arti: "Saya punya enam teman dan delapan buku." },
+  "u9l2": { arab: "عِنْدِي أَحَدَ عَشَرَ كِتَابًا وَاِثْنَا عَشَرَ قَلَمًا", arti: "Saya punya sebelas buku dan dua belas pulpen." },
+  "u4l1": { arab: "أَكَلْتُ خُبْزًا وَشَرِبْتُ مَاءً بَعْدَ الظُّهْرِ", arti: "Saya makan roti dan minum air setelah siang." },
+  "u5l1": { arab: "اِسْتَيْقَظْتُ صَبَاحَ الْجُمْعَةِ وَنِمْتُ مُبَكِّرًا", arti: "Saya bangun pagi hari Jumat dan tidur lebih awal." },
+  "u6l1": { arab: "اِنْتَظَرْتُ الْحَافِلَةَ مُنْذُ السَّاعَةِ الْثَّامِنَةِ", arti: "Saya menunggu bus sejak pukul delapan." },
+  "u7l1": { arab: "فِي شَهْرِ مَارِسَ صُمْتُ مَعَ عَائِلَتِي", arti: "Di bulan Maret saya berpuasa bersama keluarga." },
+  "u8l1": { arab: "أَنَا فَرِحٌ لِأَنَّ الْيَوْمَ جَمِيلٌ", arti: "Saya senang karena hari ini indah." },
+  "u10l1": { arab: "ذَهَبْتُ إِلَى الْمَدْرَسَةِ وَقَرَأْتُ كِتَابًا فِي الْمَكْتَبَةِ", arti: "Saya pergi ke sekolah dan membaca buku di perpustakaan." },
+  "u10l2": { arab: "ذَهَبْتُ إِلَى الْمُسْتَشْفَى مَعَ أَبِي", arti: "Saya pergi ke rumah sakit bersama ayah." },
+  "u11l1": { arab: "رَكِبْتُ الْحَافِلَةَ إِلَى الْمَطَارِ", arti: "Saya naik bus ke bandara." },
+  "u11l2": { arab: "اِشْتَرَيْتُ كِتَابًا مِنَ الْمَتْجَرِ وَدَفَعْتُ الثَّمَنَ", arti: "Saya membeli buku dari toko dan membayar harganya." }
+};
+
+let audioCtx = null;
+function sfx(ok) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    const notes = ok ? [523, 659, 784] : [220, 165];
+    notes.forEach((f, i) => {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = ok ? "sine" : "sawtooth";
+      o.frequency.value = f;
+      const t = now + i * 0.12;
+      g.gain.setValueAtTime(0.15, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + 0.16);
+    });
+  } catch (e) {}
+}
+
+function resultInfo() {
+  const total = state.queue.length || 1;
+  const pct = Math.round(state.score / total * 100);
+  if (pct === 100) return { pct, mood: "happy", t: "Sempurna!" };
+  if (pct >= 90) return { pct, mood: "happy", t: "Hebat sekali!" };
+  if (pct >= 50) return { pct, mood: "idle", t: "Cukup baik" };
+  if (pct >= 20) return { pct, mood: "sad", t: "Masih perlu latihan" };
+  return { pct, mood: "sad", t: "Jangan menyerah, coba lagi" };
+}
+
+function buildQuestions(p) {
+  const pool = allLessons();
+  const vocab = pool.flatMap(l => l.kosakata);
+  const contohAll = pool.flatMap(l => l.contoh);
+  const verbsAll = Object.values(KATA_KERJA).flat();
+  const shuffle = a => a.slice().sort(() => Math.random() - 0.5);
+  const make = (tanya, correct, distractors, jelas) => {
+    const others = shuffle([...new Set(distractors)].filter(x => x !== correct)).slice(0, 3);
+    const opts = shuffle([correct, ...others]);
+    return { tanya, pilihan: opts, benar: opts.indexOf(correct), jelas };
+  };
+  const qs = p.kuis.slice();
+  const kk = KALIMAT_KOMPLEKS[p.id];
+  if (kk) {
+    qs.push(make(`Apa arti kalimat ini: ${kk.arab}`, kk.arti, Object.values(KALIMAT_KOMPLEKS).map(x => x.arti), `${kk.arab} artinya: ${kk.arti}`));
+    qs.push(make(`Pilih kalimat Arab yang artinya: ${kk.arti}`, kk.arab, Object.values(KALIMAT_KOMPLEKS).map(x => x.arab), `${kk.arab} artinya: ${kk.arti}`));
+  }
+  (KATA_KERJA[p.id] || []).forEach(v => {
+    qs.push(make(`Apa arti ${v.m}?`, v.a, verbsAll.map(x => x.a), `${v.m} berarti ${v.a}.`));
+    qs.push(make(`Apa bentuk mudhari dari ${v.m}?`, v.d, verbsAll.map(x => x.d), `Bentuk mudhari dari ${v.m} adalah ${v.d}.`));
+  });
+  p.contoh.forEach(c => qs.push(make(`Kalimat mana yang artinya: ${c.arti}`, c.arab, contohAll.map(x => x.arab), `${c.arab} artinya: ${c.arti}`)));
+  p.kosakata.forEach(k => qs.push(make(`Apa arti ${k.arab}?`, k.arti, vocab.map(x => x.arti), `${k.arab} berarti ${k.arti}.`)));
+  p.kosakata.forEach(k => qs.push(make(`Kata mana yang berarti ${k.arti}?`, k.arab, vocab.map(x => x.arab), `${k.arab} berarti ${k.arti}.`)));
+  const seen = new Set();
+  const out = [];
+  for (const q of qs) {
+    if (seen.has(q.tanya)) continue;
+    seen.add(q.tanya);
+    out.push(q);
+    if (out.length === 12) break;
+  }
+  return out;
+}
+
+function kataKerjaHtml(p) {
+  const v = KATA_KERJA[p.id];
+  if (!v) return "";
+  return `<h2>Kata kerja</h2>` + v.map(x => `<div class="card row"><div class="grow"><div class="arab lg">${x.m}</div><p class="muted">Madhi (lampau) · Mudhari: <span class="arab">${x.d}</span> · ${x.a}</p></div><button class="btn small" onclick="speak('${x.m}')" aria-label="Dengarkan kata kerja">🔊</button></div>`).join("");
+}
+
+Object.assign(KATA_KERJA, {
+  u12l1: [{ m: "جَلَسَ", d: "يَجْلِسُ", a: "duduk" }, { m: "رَأى", d: "يَرَى", a: "melihat" }, { m: "أَتَى", d: "يَأْتِي", a: "datang" }, { m: "فَتَحَ", d: "يَفْتَحُ", a: "membuka" }],
+  u12l2: [{ m: "وَضَعَ", d: "يَضَعُ", a: "meletakkan" }, { m: "نَظَرَ", d: "يَنْظُرُ", a: "memandang" }, { m: "غَسَلَ", d: "يَغْسِلُ", a: "mencuci" }, { m: "أَغْلَقَ", d: "يُغْلِقُ", a: "menutup" }],
+  u12l3: [{ m: "تَقَدَّمَ", d: "يَتَقَدَّمُ", a: "maju" }, { m: "تَأَخَّرَ", d: "يَتَأَخَّرُ", a: "mundur" }, { m: "نَزَلَ", d: "يَنْزِلُ", a: "turun" }, { m: "صَعِدَ", d: "يَصْعَدُ", a: "naik" }]
+});
+Object.assign(KALIMAT_KOMPLEKS, {
+  u12l1: { arab: "هَذَا كِتَابِي وَذَلِكَ كِتَابُكَ", arti: "Ini buku saya dan itu bukumu." },
+  u12l2: { arab: "الْقَلَمُ بَيْنَ الْكِتَابِ وَالْمِسْطَرَةِ", arti: "Pulpen diantara buku dan penggaris." },
+  u12l3: { arab: "اِذْهَبْ إِلَى الْأَمَامِ ثُمَّ اِنْعَطِفْ إِلَى الْيَمِينِ", arti: "Pergilah maju lalu belok ke kanan." }
+});
+UNITS.push({ id: "u12", level: 1, nama: "Kata tunjuk dan arah", desc: "Ini, itu, tempat, dan posisi", pelajaran: [
+  { id: "u12l1", judul: "Kata tunjuk", penjelasan: "Ini dan itu. Untuk laki-laki pakai هَذَا dan ذَلِكَ, untuk perempuan pakai هَذِهِ dan تِلْكَ. Di sini هُنَا, di sana هُنَاكَ.",
+    kosakata: [
+      { arab: "هَذَا", latin: "hādhā", arti: "ini" },
+      { arab: "هَذِهِ", latin: "hādhihi", arti: "ini (untuk perempuan)" },
+      { arab: "ذَلِكَ", latin: "dhālika", arti: "itu" },
+      { arab: "تِلْكَ", latin: "tilka", arti: "itu (untuk perempuan)" },
+      { arab: "هُنَا", latin: "hunā", arti: "di sini" },
+      { arab: "هُنَاكَ", latin: "hunākā", arti: "di sana" }
+    ],
+    contoh: [{ arab: "هَذَا كِتَابِي", arti: "Ini buku saya." }, { arab: "ذَلِكَ بَيْتٌ هُنَاكَ", arti: "Itu rumah di sana." }],
+    kuis: [
+      { tanya: "Apa arti هُنَا?", pilihan: ["di sini", "di sana", "di atas", "di bawah"], benar: 0, jelas: "هُنَا berarti di sini." },
+      { tanya: "Kata mana yang berarti itu untuk perempuan?", pilihan: ["ذَلِكَ", "تِلْكَ", "هَذَا", "هُنَاكَ"], benar: 1, jelas: "تِلْكَ berarti itu untuk perempuan." },
+      { tanya: "Apa arti هَذَا?", pilihan: ["itu", "ini", "di sana", "maju"], benar: 1, jelas: "هَذَا berarti ini." }
+    ] },
+  { id: "u12l2", judul: "Posisi", penjelasan: "Kata untuk menyebut letak benda, seperti di depan, di belakang, dan di atas.",
+    kosakata: [
+      { arab: "وَرَاءَ", latin: "warāʿ", arti: "di belakang" },
+      { arab: "أَمَامَ", latin: "amāma", arti: "di depan" },
+      { arab: "بِجَانِبِ", latin: "bijānibi", arti: "di samping" },
+      { arab: "بَيْنَ", latin: "bayna", arti: "diantara" },
+      { arab: "فَوْقَ", latin: "fawqa", arti: "di atas" },
+      { arab: "تَحْتَ", latin: "taḥta", arti: "di bawah" }
+    ],
+    contoh: [{ arab: "الْقَلَمُ تَحْتَ الْكِتَابِ", arti: "Pulpen ada di bawah buku." }],
+    kuis: [
+      { tanya: "Apa arti فَوْقَ?", pilihan: ["di atas", "di bawah", "di depan", "diantara"], benar: 0, jelas: "فَوْقَ berarti di atas." },
+      { tanya: "Kata mana yang berarti di belakang?", pilihan: ["وَرَاءَ", "أَمَامَ", "تَحْتَ", "فَوْقَ"], benar: 0, jelas: "وَرَاءَ berarti di belakang." },
+      { tanya: "Apa arti بَيْنَ?", pilihan: ["diantara", "di samping", "di depan", "di belakang"], benar: 0, jelas: "بَيْنَ berarti diantara." }
+    ] },
+  { id: "u12l3", judul: "Kiri, kanan, maju, mundur", penjelasan: "عَلَى الْيَمِينِ berarti di kanan dan عَلَى الْيَسَارِ berarti di kiri. إِلَى الْأَمَامِ berarti maju, dan إِلَى الْخَلْفِ berarti mundur.",
+    kosakata: [
+      { arab: "عَلَى الْيَمِينِ", latin: "ʿalā al-yamīn", arti: "di kanan" },
+      { arab: "عَلَى الْيَسَارِ", latin: "ʿalā al-yasār", arti: "di kiri" },
+      { arab: "إِلَى الْأَمَامِ", latin: "ilā al-amām", arti: "maju" },
+      { arab: "إِلَى الْخَلْفِ", latin: "ilā al-khalf", arti: "mundur" }
+    ],
+    contoh: [{ arab: "اِذْهَبْ إِلَى الْأَمَامِ", arti: "Pergilah maju." }],
+    kuis: [
+      { tanya: "Apa arti عَلَى الْيَسَارِ?", pilihan: ["di kanan", "di kiri", "maju", "mundur"], benar: 1, jelas: "عَلَى الْيَسَارِ berarti di kiri." },
+      { tanya: "Kata mana yang berarti mundur?", pilihan: ["إِلَى الْأَمَامِ", "إِلَى الْخَلْفِ", "عَلَى الْيَمِينِ", "عَلَى الْيَسَارِ"], benar: 1, jelas: "إِلَى الْخَلْفِ berarti mundur." },
+      { tanya: "Apa arti إِلَى الْأَمَامِ?", pilihan: ["mundur", "maju", "di atas", "di kanan"], benar: 1, jelas: "إِلَى الْأَمَامِ berarti maju." }
+    ] }
+] });
+
+const IKON_EXTRA7 = { "maaf": "🙇", "tidak apa-apa": "👌", "selamat pagi": "🌞", "selamat malam": "🌃", "apa kabar?": "🙂", "baik": "👍", "selamat tinggal": "🫡", "sampai jumpa": "🤗" };
+UNITS.find(u => u.id === "u1").pelajaran.find(p => p.id === "u1l1").kosakata.push(
+  { arab: "آسِفٌ", latin: "āsif", arti: "maaf" },
+  { arab: "لَا بَأْسَ", latin: "lā baʾs", arti: "tidak apa-apa" },
+  { arab: "صَبَاحُ الْخَيْرِ", latin: "ṣabāḥu al-khayr", arti: "selamat pagi" },
+  { arab: "مَسَاءُ الْخَيْرِ", latin: "masāʾu al-khayr", arti: "selamat malam" },
+  { arab: "كَيْفَ حَالُكَ؟", latin: "kayfa ḥāluka?", arti: "apa kabar?" },
+  { arab: "بِخَيْرٍ", latin: "bi-khayr", arti: "baik" },
+  { arab: "مَعَ السَّلَامَةِ", latin: "maʿa as-salāmah", arti: "selamat tinggal" },
+  { arab: "إِلَى اللِّقَاءِ", latin: "ilā al-liqāʿ", arti: "sampai jumpa" }
+);
+UNITS.find(u => u.id === "u1").pelajaran.find(p => p.id === "u1l1").contoh.push(
+  { arab: "آسِفٌ، لَا بَأْسَ", arti: "Maaf, tidak apa-apa." },
+  { arab: "كَيْفَ حَالُكَ؟ بِخَيْرٍ", arti: "Apa kabar? Baik." },
+  { arab: "مَعَ السَّلَامَةِ، إِلَى اللِّقَاءِ", arti: "Selamat tinggal, sampai jumpa." }
+);
+
+const IKON_EXTRA8 = { "nasi": "🍚", "sayur": "🥬", "buah": "🍎", "daging ayam": "🍗", "daging sapi": "🥩", "ikan": "🐟", "piring": "🍽️", "gelas": "🥤", "sendok": "🥄", "mangkok": "🥣" };
+UNITS.find(u => u.id === "u4").pelajaran.find(p => p.id === "u4l1").kosakata.push(
+  { arab: "أُرُزٌّ", latin: "aruzz", arti: "nasi" },
+  { arab: "خُضَارٌ", latin: "khḍdhār", arti: "sayur" },
+  { arab: "فَاكِهَةٌ", latin: "fākihah", arti: "buah" },
+  { arab: "لَحْمُ دَجَاجٍ", latin: "laḥm dajāj", arti: "daging ayam" },
+  { arab: "لَحْمُ بَقَرٍ", latin: "laḥm baqar", arti: "daging sapi" },
+  { arab: "سَمَكٌ", latin: "samak", arti: "ikan" },
+  { arab: "صَحْنٌ", latin: "ṣaḥn", arti: "piring" },
+  { arab: "كَأْسٌ", latin: "kaʾs", arti: "gelas" },
+  { arab: "مِلْعَقَةٌ", latin: "milʿaqah", arti: "sendok" },
+  { arab: "وِعَاءٌ", latin: "wiʿāʿ", arti: "mangkok" }
+);
+UNITS.find(u => u.id === "u4").pelajaran.find(p => p.id === "u4l1").contoh.push(
+  { arab: "أُرِيدُ أُرُزًّا وَسَمَكًا", arti: "Saya mau nasi dan ikan." },
+  { arab: "هَذَا الصَّحْنُ وَهَذَا الْكَأْسُ", arti: "Ini piring dan ini gelas." }
+);
+
+const IKON_EXTRA9 = { "baju kaos": "👕", "kemeja": "👔", "gamis": "👘", "jilbab": "🧕", "celana panjang": "👖", "celana pendek": "🩳", "rok": "👗", "songkok": "🧢", "topi": "🎩", "pakaian": "👚" };
+Object.assign(KATA_KERJA, {
+  u13l1: [{ m: "لَبِسَ", d: "يَلْبَسُ", a: "memakai" }, { m: "خَلَعَ", d: "يَخْلَعُ", a: "melepas" }, { m: "غَيَّرَ", d: "يُغَيِّرُ", a: "mengganti" }, { m: "كَوَى", d: "يَكْوِي", a: "menyetrika" }],
+  u13l2: [{ m: "لَفَّ", d: "يَلُفُّ", a: "membungkus" }, { m: "رَتَّبَ", d: "يُرَتِّبُ", a: "merapikan" }, { m: "بَحَثَ", d: "يَبْحَثُ", a: "mencari" }, { m: "نَظَّفَ", d: "يُنَظِّفُ", a: "membersihkan" }]
+});
+Object.assign(KALIMAT_KOMPLEKS, {
+  u13l1: { arab: "أَلْبَسُ قَمِيصًا أَبْيَضَ وَسِرْوَالًا أَسْوَدَ", arti: "Saya memakai kemeja putih dan celana hitam." },
+  u13l2: { arab: "أُمِّي تَلْبَسُ الْخِمَارَ وَأَبِي يَلْبَسُ طَاقِيَةً", arti: "Ibu saya memakai jilbab dan ayah saya memakai songkok." }
+});
+UNITS.push({ id: "u13", level: 1, nama: "Pakaian", desc: "Jenis pakaian dan cara memakainya", pelajaran: [
+  { id: "u13l1", judul: "Baju dan celana", penjelasan: "Nama pakaian untuk badan dan kaki.",
+    kosakata: [
+      { arab: "تِيشِيرْتٌ", latin: "tīshirt", arti: "baju kaos" },
+      { arab: "قَمِيصٌ", latin: "qamīs", arti: "kemeja" },
+      { arab: "ثَوْبٌ", latin: "thawb", arti: "gamis" },
+      { arab: "سِرْوَالٌ طَوِيلٌ", latin: "sirwāl ṭawyīl", arti: "celana panjang" },
+      { arab: "سِرْوَالٌ قَصِيرٌ", latin: "sirwāl qaṣīr", arti: "celana pendek" },
+      { arab: "تَنُّورَةٌ", latin: "tannūrah", arti: "rok" }
+    ],
+    contoh: [{ arab: "أَلْبَسُ قَمِيصًا أَبْيَضَ", arti: "Saya memakai kemeja putih." }],
+    kuis: [
+      { tanya: "Apa arti سِرْوَالٌ قَصِيرٌ?", pilihan: ["celana pendek", "celana panjang", "rok", "kemeja"], benar: 0, jelas: "سِرْوَالٌ قَصِيرٌ berarti celana pendek." },
+      { tanya: "Apa arti تَنُّورَةٌ?", pilihan: ["rok", "gamis", "topi", "songkok"], benar: 0, jelas: "تَنُّورَةٌ berarti rok." },
+      { tanya: "Kata mana yang berarti kemeja?", pilihan: ["تَيشِيرْتٌ", "قَمِيصٌ", "ثَوْبٌ", "تَنُّورَةٌ"], benar: 1, jelas: "قَمِيصٌ berarti kemeja." }
+    ] },
+  { id: "u13l2", judul: "Penutup kepala dan pakaian", penjelasan: "Penutup kepala dan kata umum untuk pakaian.",
+    kosakata: [
+      { arab: "خِمَارٌ", latin: "khimār", arti: "jilbab" },
+      { arab: "طَاقِيَّةٌ", latin: "ṭāqiyyah", arti: "songkok" },
+      { arab: "قُبَّعَةٌ", latin: "qubbaʿah", arti: "topi" },
+      { arab: "ثِيَابٌ", latin: "thiyāb", arti: "pakaian" }
+    ],
+    contoh: [{ arab: "أُمِّي تَلْبَسُ الْخِمَارَ", arti: "Ibu saya memakai jilbab." }],
+    kuis: [
+      { tanya: "Apa arti طَاقِيَّةٌ?", pilihan: ["songkok", "topi", "jilbab", "kemeja"], benar: 0, jelas: "طَاقِيَّةٌ berarti songkok." },
+      { tanya: "Apa arti قُبَّعَةٌ?", pilihan: ["songkok", "topi", "pakaian", "gamis"], benar: 1, jelas: "قُبَّعَةٌ berarti topi." },
+      { tanya: "Kata mana yang berarti pakaian?", pilihan: ["ثِيَابٌ", "خِمَارٌ", "قَمِيصٌ", "طَاقِيَّةٌ"], benar: 0, jelas: "ثِيَابٌ berarti pakaian." }
+    ] }
+] });
+
+const IKON_EXTRA10 = { "rokok": "🚬", "asbak": "🚭", "kipas": "🌀", "lampu": "💡", "charger": "🔌", "korek": "🔥", "handphone": "📱", "laptop": "💻", "tv": "📺", "pintu": "🚪", "tembok": "🧱", "jendela": "🪟", "saklar": "🔘", "cicak": "🦎" };
+Object.assign(KATA_KERJA, {
+  u14l1: [{ m: "شَغَّلَ", d: "يُشَغِّلُ", a: "menyalakan" }, { m: "أَطْفَأَ", d: "يُطْفِئُ", a: "mematikan" }, { m: "أَدَارَ", d: "يُدِيرُ", a: "memutar" }, { m: "سَقَطَ", d: "يَسْقُطُ", a: "jatuh" }],
+  u14l2: [{ m: "دَخَّنَ", d: "يُدَخِّنُ", a: "merokok" }, { m: "شَحَنَ", d: "يَشْحَنُ", a: "mengisi daya" }, { m: "شَاهَدَ", d: "يُشَاهِدُ", a: "menonton" }, { m: "كَسَرَ", d: "يَكْسِرُ", a: "memecahkan" }]
+});
+Object.assign(KALIMAT_KOMPLEKS, {
+  u14l1: { arab: "أَطْفِئْ الْمِصْبَاحَ وَأَغْلِقْ الْبَابَ قَبْلَ النَّوْمِ", arti: "Matikan lampu dan tutup pintu sebelum tidur." },
+  u14l2: { arab: "أَشْحَنُ الْهَاتِفَ بِالشَّاحِنِ ثُمَّ أُشَاهِدُ التِّلْفَازَ", arti: "Saya mengisi daya HP dengan charger lalu menonton TV." }
+});
+UNITS.push({ id: "u14", level: 1, nama: "Rumah dan elektronik", desc: "Benda di rumah, elektronik, dan kebiasaan", pelajaran: [
+  { id: "u14l1", judul: "Benda di rumah", penjelasan: "Benda yang ada di dalam rumah, dari lampu dan pintu sampai cicak di dinding.",
+    kosakata: [
+      { arab: "مِرْوَحَةٌ", latin: "mirwaḥah", arti: "kipas" },
+      { arab: "مِصْبَاحٌ", latin: "miṣbāḥ", arti: "lampu" },
+      { arab: "بَابٌ", latin: "bāb", arti: "pintu" },
+      { arab: "جِدَارٌ", latin: "jidār", arti: "tembok" },
+      { arab: "نَافِذَةٌ", latin: "nāfidhah", arti: "jendela" },
+      { arab: "مِفْتَاحٌ كَهْرَبَائِيٌّ", latin: "miftah kahrabāʾiyy", arti: "saklar" },
+      { arab: "وَزَغَةٌ", latin: "wazaʿah", arti: "cicak" }
+    ],
+    contoh: [{ arab: "أَطْفِئْ الْمِصْبَاحَ", arti: "Matikan lampu." }],
+    kuis: [
+      { tanya: "Apa arti بَابٌ?", pilihan: ["pintu", "jendela", "tembok", "saklar"], benar: 0, jelas: "بَابٌ berarti pintu." },
+      { tanya: "Kata mana yang berarti cicak?", pilihan: ["وَزَغَةٌ", "مِصْبَاحٌ", "جِدَارٌ", "نَافِذَةٌ"], benar: 0, jelas: "وَزَغَةٌ berarti cicak." },
+      { tanya: "Apa arti مِصْبَاحٌ?", pilihan: ["lampu", "kipas", "saklar", "tembok"], benar: 0, jelas: "مِصْبَاحٌ berarti lampu." }
+    ] },
+  { id: "u14l2", judul: "Elektronik dan kebiasaan", penjelasan: "Nama barang elektronik dan benda yang berhubungan dengan rokok.",
+    kosakata: [
+      { arab: "سِيجَارَةٌ", latin: "sigārah", arti: "rokok" },
+      { arab: "مِنْفَضَةٌ", latin: "minfaḍah", arti: "asbak" },
+      { arab: "وَلَّاعَةٌ", latin: "wallāʿah", arti: "korek" },
+      { arab: "هَاتِفٌ مَحْمُولٌ", latin: "hātif maḥmūl", arti: "handphone" },
+      { arab: "شَاحِنٌ", latin: "shāḥin", arti: "charger" },
+      { arab: "حَاسُوبٌ مَحْمُولٌ", latin: "ḥāsūb maḥmūl", arti: "laptop" },
+      { arab: "تِلْفَازٌ", latin: "tilfāz", arti: "tv" }
+    ],
+    contoh: [{ arab: "أَشْحَنُ الْهَاتِفَ بِالشَّاحِنِ", arti: "Saya mengisi daya HP dengan charger." }],
+    kuis: [
+      { tanya: "Apa arti سِيجَارَةٌ?", pilihan: ["rokok", "korek", "asbak", "laptop"], benar: 0, jelas: "سِيجَارَةٌ berarti rokok." },
+      { tanya: "Apa arti تِلْفَازٌ?", pilihan: ["laptop", "tv", "handphone", "charger"], benar: 1, jelas: "تِلْفَازٌ berarti tv." },
+      { tanya: "Kata mana yang berarti asbak?", pilihan: ["مِنْفَضَةٌ", "وَلَّاعَةٌ", "شَاحِنٌ", "حَاسُوبٌ مَحْمُولٌ"], benar: 0, jelas: "مِنْفَضَةٌ berarti asbak." }
+    ] }
+] });
+
+const IKON_EXTRA11 = { "langit": "🌤️", "awan": "☁️", "bintang": "⭐", "bulan (benda langit)": "🌕", "matahari": "☀️", "udara": "🌬️", "tanah": "🟫", "batu": "🪨", "pasir": "🏖️", "laut": "🌊", "pohon": "🌳", "gunung": "⛰️", "api": "🔥" };
+Object.assign(KATA_KERJA, {
+  u15l1: [{ m: "طَارَ", d: "يَطِيرُ", a: "terbang" }, { m: "أَمْطَرَ", d: "يُمْطِرُ", a: "turun hujan" }, { m: "أَشْرَقَ", d: "يُشْرِقُ", a: "terbit / bersinar" }, { m: "غَابَ", d: "يَغِيبُ", a: "terbenam" }],
+  u15l2: [{ m: "حَفَرَ", d: "يَحْفِرُ", a: "menggali" }, { m: "سَبَحَ", d: "يَسْبَحُ", a: "berenang" }, { m: "زَرَعَ", d: "يَزْرَعُ", a: "menanam" }, { m: "اِحْتَرَقَ", d: "يَحْتَرِقُ", a: "terbakar" }]
+});
+Object.assign(KALIMAT_KOMPLEKS, {
+  u15l1: { arab: "الشَّمْسُ تُشْرِقُ فِي الصَّبَاحِ وَتَغِيبُ فِي الْمَسَاءِ", arti: "Matahari terbit di pagi hari dan terbenam di sore hari." },
+  u15l2: { arab: "يَسْبَحُ الْأَوْلَادُ فِي الْبَحْرِ وَيَزْرَعُ الْفَلَّاحُ فِي التُّرَابِ", arti: "Anak-anak berenang di laut dan petani menanam di tanah." }
+});
+UNITS.push({ id: "u15", level: 1, nama: "Alam", desc: "Langit, bumi, dan air", pelajaran: [
+  { id: "u15l1", judul: "Langit", penjelasan: "Benda di langit dan udara yang kita hirup.",
+    kosakata: [
+      { arab: "سَمَاءٌ", latin: "samāʾun", arti: "langit" },
+      { arab: "سَحَابٌ", latin: "sahāb", arti: "awan" },
+      { arab: "نَجْمٌ", latin: "najm", arti: "bintang" },
+      { arab: "قَمَرٌ", latin: "qamar", arti: "bulan (benda langit)" },
+      { arab: "شَمْسٌ", latin: "shams", arti: "matahari" },
+      { arab: "هَوَاءٌ", latin: "hawāʾun", arti: "udara" }
+    ],
+    contoh: [{ arab: "النْجُومُ فِي السَّمَاءِ", arti: "Bintang-bintang ada di langit." }],
+    kuis: [
+      { tanya: "Apa arti سَحَابٌ?", pilihan: ["awan", "langit", "udara", "bintang"], benar: 0, jelas: "سَحَابٌ berarti awan." },
+      { tanya: "Kata mana yang berarti matahari?", pilihan: ["قَمَرٌ", "شَمْسٌ", "نَجْمٌ", "هَوَاءٌ"], benar: 1, jelas: "شَمْسٌ berarti matahari." },
+      { tanya: "Apa arti هَوَاءٌ?", pilihan: ["udara", "api", "laut", "tanah"], benar: 0, jelas: "هَوَاءٌ berarti udara." }
+    ] },
+  { id: "u15l2", judul: "Bumi, laut, dan api", penjelasan: "Benda di bumi dan air, dari tanah dan batu sampai gunung dan laut.",
+    kosakata: [
+      { arab: "تُرَابٌ", latin: "turāb", arti: "tanah" },
+      { arab: "حَجَرٌ", latin: "ḥajar", arti: "batu" },
+      { arab: "رَمْلٌ", latin: "raml", arti: "pasir" },
+      { arab: "بَحْرٌ", latin: "baḥr", arti: "laut" },
+      { arab: "شَجَرَةٌ", latin: "shajarah", arti: "pohon" },
+      { arab: "جَبَلٌ", latin: "jabal", arti: "gunung" },
+      { arab: "نَارٌ", latin: "nār", arti: "api" }
+    ],
+    contoh: [{ arab: "الْسَّمَكُ فِي الْبَحْرِ", arti: "Ikan ada di laut." }],
+    kuis: [
+      { tanya: "Apa arti جَبَلٌ?", pilihan: ["gunung", "batu", "pasir", "pohon"], benar: 0, jelas: "جَبَلٌ berarti gunung." },
+      { tanya: "Kata mana yang berarti api?", pilihan: ["نَارٌ", "بَحْرٌ", "تُرَابٌ", "شَجَرَةٌ"], benar: 0, jelas: "نَارٌ berarti api." },
+      { tanya: "Apa arti بَحْرٌ?", pilihan: ["laut", "pasir", "tanah", "batu"], benar: 0, jelas: "بَحْرٌ berarti laut." }
+    ] }
+] });
+
+const IKON_EXTRA12 = { "kepala": "👤", "rambut": "💇", "dahi": "🧠", "hidung": "👃", "mulut": "👄", "dagu": "🙂", "mata": "👁️", "telinga": "👂", "alis": "🤨", "gigi": "🦷", "lidah": "👅", "badan": "🧍", "leher": "🦒", "bahu": "💪", "punggung": "🧍", "dada": "🫁", "perut": "🫃", "pusat": "⭕", "pergelangan (tangan)": "⌚", "siku": "💪", "telapak tangan": "✋", "jempol": "👍", "telunjuk": "☝️", "jari tengah": "🖐️", "jari manis": "💍", "kelingking": "🤙", "kuku": "💅", "kaki": "🦶", "pinggang": "🤸", "lutut": "🦵", "paha": "🦵", "betis": "🦵", "mata kaki": "🦶" };
+const BODY_POS = { "rambut": [100,16], "dahi": [100,26], "alis": [88,34], "mata": [88,44], "telinga": [72,44], "hidung": [100,52], "mulut": [100,64], "dagu": [100,76], "gigi": [110,66], "lidah": [92,72], "kepala": [130,40], "leher": [100,86], "bahu": [62,96], "dada": [100,108], "perut": [100,150], "pusat": [100,170], "punggung": [140,130], "badan": [120,190], "pinggang": [66,176], "siku": [44,160], "pergelangan (tangan)": [36,206], "telapak tangan": [26,232], "jempol": [38,224], "telunjuk": [20,246], "jari tengah": [14,258], "jari manis": [24,266], "kelingking": [34,272], "kuku": [44,250], "paha": [84,222], "lutut": [84,280], "betis": [84,320], "mata kaki": [84,360], "kaki": [84,384] };
+const HAND_SVG = "<rect x='78' y='250' width='44' height='120' rx='18' fill='#FBD3B0' stroke='#141414' stroke-width='3'/><rect x='66' y='58' width='20' height='100' rx='10' fill='#FBD3B0' stroke='#141414' stroke-width='3'/><rect x='90' y='36' width='21' height='118' rx='10' fill='#FBD3B0' stroke='#141414' stroke-width='3'/><rect x='115' y='52' width='20' height='108' rx='10' fill='#FBD3B0' stroke='#141414' stroke-width='3'/><rect x='136' y='88' width='16' height='80' rx='8' fill='#FBD3B0' stroke='#141414' stroke-width='3'/><rect x='34' y='172' width='28' height='72' rx='14' transform='rotate(-35 48 208)' fill='#FBD3B0' stroke='#141414' stroke-width='3'/><rect x='62' y='150' width='76' height='115' rx='30' fill='#FBD3B0' stroke='#141414' stroke-width='3'/>";
+const HAND_POS = { 'pergelangan (tangan)': [100,282], 'siku': [100,360], 'telapak tangan': [100,205], 'jempol': [46,205], 'telunjuk': [76,108], 'jari tengah': [100,92], 'jari manis': [126,110], 'kelingking': [144,140], 'kuku': [100,48] };
+Object.assign(BODY_POS, HAND_POS);
+const BODY_CROP = { 'u16l1': '1060 10 300 300', 'u16l2': '990 260 450 430', 'u16l3': '950 520 160 330', 'u16l4': '1000 880 420 600' };
+const BODY_SVG = "<image href='tubuh.jpg' x='0' y='0' width='2419' height='1512'/>";
+Object.assign(BODY_POS, { "rambut": [1210,95], "dahi": [1210,150], "alis": [1180,150], "mata": [1180,185], "telinga": [1140,195], "hidung": [1210,210], "mulut": [1210,240], "dagu": [1210,265], "gigi": [1222,242], "lidah": [1198,252], "kepala": [1295,120], "leher": [1210,290], "bahu": [1105,330], "dada": [1210,400], "perut": [1210,500], "pusat": [1210,578], "punggung": [1335,420], "badan": [1260,470], "pinggang": [1120,640], "siku": [1055,560], "pergelangan (tangan)": [1025,700], "telapak tangan": [1010,770], "jempol": [1030,800], "telunjuk": [1000,770], "jari tengah": [1005,790], "jari manis": [1020,812], "kelingking": [1035,825], "kuku": [1000,800], "paha": [1150,930], "lutut": [1150,1040], "betis": [1150,1200], "mata kaki": [1095,1390], "kaki": [1065,1440] });
+Object.assign(KATA_KERJA, {
+  u16l1: [{ m: "شَمَّ", d: "يَشُمُّ", a: "mencium" }, { m: "ضَحِكَ", d: "يَضْحَكُ", a: "tertawa" }, { m: "بَكَى", d: "يَبْكِي", a: "menangis" }, { m: "تَذَكَّرَ", d: "يَتَذَكَّرُ", a: "mengingat" }],
+  u16l2: [{ m: "قَامَ", d: "يَقُومُ", a: "berdiri" }, { m: "جَرَى", d: "يَجْرِي", a: "berlari" }, { m: "رَقَصَ", d: "يَرْقُصُ", a: "menari" }, { m: "عَطِشَ", d: "يَعْطَشُ", a: "haus" }],
+  u16l3: [{ m: "قَبَضَ", d: "يَقْبِضُ", a: "menggenggam" }, { m: "لَمَسَ", d: "يَلْمِسُ", a: "menyentuh" }, { m: "رَفَعَ", d: "يَرْفَعُ", a: "mengangkat" }, { m: "حَكَّ", d: "يَحُكُّ", a: "menggaruk" }],
+  u16l4: [{ m: "رَكَضَ", d: "يَرْكُضُ", a: "berlari cepat" }, { m: "قَفَزَ", d: "يَقْفِزُ", a: "melompat" }, { m: "رَكَلَ", d: "يَرْكُلُ", a: "menendang" }, { m: "دَاسَ", d: "يَدُوسُ", a: "menginjak" }]
+});
+Object.assign(KALIMAT_KOMPLEKS, {
+  u16l1: { arab: "أَنَا أَرَى بِعَيْنَيَّ وَأَسْمَعُ بِأُذُنَيَّ", arti: "Saya melihat dengan mata dan mendengar dengan telinga." },
+  u16l2: { arab: "يَقُومُ الطِّفْلُ وَيَجْرِي بِسُرْعَةٍ", arti: "Anak itu berdiri lalu berlari cepat." },
+  u16l3: { arab: "أَلْمِسُ الْكِتَابَ بِيَدِيَ الْيُمْنَى", arti: "Saya menyentuh buku dengan tangan kanan." },
+  u16l4: { arab: "أَمْشِي بِرِجْلَيَّ وَأَرْكُضُ فِي الْمَلْعَبِ", arti: "Saya berjalan dengan kaki dan berlari di lapangan." }
+});
+function bodyDiagramHtml(p) {
+  if (!p.gambar) return "";
+  const dots = p.kosakata.filter(k => BODY_POS[k.arti]).map(k => {
+    const pos = BODY_POS[k.arti];
+    return `<g onclick="showKata('${esc(k.arti)}')" style="cursor:pointer"><circle cx="${pos[0]}" cy="${pos[1]}" r="50" fill="transparent"/><circle cx="${pos[0]}" cy="${pos[1]}" r="6" fill="#1E7A4C" stroke="#fff" stroke-width="2"/></g>`;
+  }).join("");
+  return `<div class="card" style="padding:8px;"><p class="muted" style="text-align:center;">Ketuk titik untuk melihat tulisan Arabnya</p><svg viewBox="${p.id === 'u16l3' ? '0 0 200 380' : (BODY_CROP[p.id] || '706 0 1007 1512')}" style="width:100%;max-width:260px;display:block;margin:0 auto;" role="img" aria-label="Gambar tubuh">${p.id === 'u16l3' ? HAND_SVG : BODY_SVG}${dots}</svg></div>`;
+}
+function showKata(arti) {
+  const k = allLessons().flatMap(l => l.kosakata).find(x => x.arti === arti);
+  if (!k) return;
+  const old = document.getElementById("kataPop");
+  if (old) old.remove();
+  const ov = document.createElement("div");
+  ov.id = "kataPop";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px;";
+  ov.innerHTML = `<div class="card" style="background:var(--white);max-width:300px;width:100%;text-align:center;"><p class="muted">${k.arti}</p><div class="arab" style="font-size:44px;margin:8px 0;">${k.arab}</div><p class="muted">${k.latin}</p><div class="row" style="justify-content:center;margin-top:12px;"><button class="btn small" onclick="speak('${esc(k.arab)}')">🔊 Dengarkan</button><button class="btn small" onclick="document.getElementById('kataPop').remove()">Tutup</button></div></div>`;
+  ov.onclick = e => { if (e.target === ov) ov.remove(); };
+  document.body.appendChild(ov);
+}
+UNITS.push({ id: "u16", level: 1, nama: "Anggota tubuh", desc: "Kepala, badan, tangan, dan kaki", pelajaran: [
+  { id: "u16l1", judul: "Kepala dan wajah", gambar: true, penjelasan: "Bagian kepala dan wajah. Ketuk titik pada gambar untuk melihat tulisan Arabnya.",
+    kosakata: [
+      { arab: "رَأْسٌ", latin: "raʾas", arti: "kepala" },
+      { arab: "شَعْرٌ", latin: "shaʿr", arti: "rambut" },
+      { arab: "جَبِينٌ", latin: "jabīn", arti: "dahi" },
+      { arab: "أَنْفٌ", latin: "anf", arti: "hidung" },
+      { arab: "فَمٌ", latin: "fam", arti: "mulut" },
+      { arab: "ذَقَنٌ", latin: "dhaḡan", arti: "dagu" },
+      { arab: "عَيْنٌ", latin: "ʿayn", arti: "mata" },
+      { arab: "أُذُنٌ", latin: "užun", arti: "telinga" },
+      { arab: "حَاجِبٌ", latin: "hājib", arti: "alis" },
+      { arab: "سِنٌّ", latin: "sinn", arti: "gigi" },
+      { arab: "لِسَانٌ", latin: "lisān", arti: "lidah" }
+    ],
+    contoh: [{ arab: "عَيْنَايَ جَمِيلَتَانِ", arti: "Mata saya indah." }],
+    kuis: [
+      { tanya: "Apa arti أَنْفٌ?", pilihan: ["hidung", "mulut", "telinga", "dagu"], benar: 0, jelas: "أَنْفٌ berarti hidung." },
+      { tanya: "Kata mana yang berarti telinga?", pilihan: ["عَيْنٌ", "أُذُنٌ", "فَمٌ", "سِنٌّ"], benar: 1, jelas: "أُذُنٌ berarti telinga." },
+      { tanya: "Apa arti عَيْنٌ?", pilihan: ["mata", "alis", "dahi", "rambut"], benar: 0, jelas: "عَيْنٌ berarti mata." }
+    ] },
+  { id: "u16l2", judul: "Badan", gambar: true, penjelasan: "Bagian badan, dari leher sampai perut. Ketuk titik pada gambar untuk melihatnya.",
+    kosakata: [
+      { arab: "جِسْمٌ", latin: "jism", arti: "badan" },
+      { arab: "عُنُقٌ", latin: "ʿunuq", arti: "leher" },
+      { arab: "كَتِفٌ", latin: "katīf", arti: "bahu" },
+      { arab: "ظَهْرٌ", latin: "ẓahr", arti: "punggung" },
+      { arab: "صَدْرٌ", latin: "ṣadr", arti: "dada" },
+      { arab: "بَطْنٌ", latin: "baṭn", arti: "perut" },
+      { arab: "سُرَّةٌ", latin: "surrah", arti: "pusat" }
+    ],
+    contoh: [{ arab: "صَدْرِي وَبَطْنِي", arti: "Dada dan perut saya." }],
+    kuis: [
+      { tanya: "Apa arti بَطْنٌ?", pilihan: ["perut", "dada", "punggung", "leher"], benar: 0, jelas: "بَطْنٌ berarti perut." },
+      { tanya: "Kata mana yang berarti leher?", pilihan: ["كَتِفٌ", "عُنُقٌ", "صَدْرٌ", "ظَهْرٌ"], benar: 1, jelas: "عُنُقٌ berarti leher." },
+      { tanya: "Apa arti جِسْمٌ?", pilihan: ["badan", "bahu", "pusat", "pinggang"], benar: 0, jelas: "جِسْمٌ berarti badan." }
+    ] },
+  { id: "u16l3", judul: "Tangan", gambar: true, penjelasan: "Bagian tangan dan jari. Ketuk titik pada gambar untuk melihat tulisan Arabnya.",
+    kosakata: [
+      { arab: "مِعْصَمٌ", latin: "miʿsam", arti: "pergelangan (tangan)" },
+      { arab: "مِرْفَقٌ", latin: "mirfaq", arti: "siku" },
+      { arab: "كَفٌّ", latin: "kaff", arti: "telapak tangan" },
+      { arab: "إِبْهَامٌ", latin: "ibhām", arti: "jempol" },
+      { arab: "سَبَّابَةٌ", latin: "sabbābah", arti: "telunjuk" },
+      { arab: "وُسْطَى", latin: "wusṭā", arti: "jari tengah" },
+      { arab: "بِنْصِرٌ", latin: "binsir", arti: "jari manis" },
+      { arab: "خِنْصِرٌ", latin: "khinsir", arti: "kelingking" },
+      { arab: "ظُفْرٌ", latin: "ẓufr", arti: "kuku" }
+    ],
+    contoh: [{ arab: "يَدِي فِيهَا خَمْسُ أَصَابِعَ", arti: "Tangan saya punya lima jari." }],
+    kuis: [
+      { tanya: "Apa arti إِبْهَامٌ?", pilihan: ["jempol", "telunjuk", "kuku", "siku"], benar: 0, jelas: "إِبْهَامٌ berarti jempol." },
+      { tanya: "Kata mana yang berarti siku?", pilihan: ["مِعْصَمٌ", "مِرْفَقٌ", "كَفٌّ", "ظُفْرٌ"], benar: 1, jelas: "مِرْفَقٌ berarti siku." },
+      { tanya: "Apa arti ظُفْرٌ?", pilihan: ["kuku", "kelingking", "telapak tangan", "jari manis"], benar: 0, jelas: "ظُفْرٌ berarti kuku." }
+    ] },
+  { id: "u16l4", judul: "Kaki", gambar: true, penjelasan: "Bagian kaki, dari pinggang sampai mata kaki. Ketuk titik pada gambar untuk melihatnya.",
+    kosakata: [
+      { arab: "رِجْلٌ", latin: "rijl", arti: "kaki" },
+      { arab: "خَصْرٌ", latin: "khasr", arti: "pinggang" },
+      { arab: "رُكْبَةٌ", latin: "rukbah", arti: "lutut" },
+      { arab: "فَخِذٌ", latin: "fakhidh", arti: "paha" },
+      { arab: "سَاقٌ", latin: "sāq", arti: "betis" },
+      { arab: "كَعْبٌ", latin: "kaʿb", arti: "mata kaki" }
+    ],
+    contoh: [{ arab: "رِجْلِي تُؤْلِمُنِي", arti: "Kaki saya sakit." }],
+    kuis: [
+      { tanya: "Apa arti رُكْبَةٌ?", pilihan: ["lutut", "paha", "betis", "pinggang"], benar: 0, jelas: "رُكْبَةٌ berarti lutut." },
+      { tanya: "Kata mana yang berarti paha?", pilihan: ["رِجْلٌ", "فَخِذٌ", "سَاقٌ", "خَصْرٌ"], benar: 1, jelas: "فَخِذٌ berarti paha." },
+      { tanya: "Apa arti رِجْلٌ?", pilihan: ["kaki", "tangan", "leher", "dada"], benar: 0, jelas: "رِجْلٌ berarti kaki." }
+    ] }
+] });
+
+const IKON_EXTRA13 = { "jalan raya": "🛣️", "jembatan": "🌉", "gerbang": "⛩️", "pagar": "🚧", "tangga": "🪜", "rumah": "🏠", "tiang listrik": "⚡", "lampu jalan": "🚦", "trotoar": "🛤️", "sungai": "🏞️", "jalan kecil": "🏘️" };
+Object.assign(KATA_KERJA, {
+  u17l1: [{ m: "عَبَرَ", d: "يَعْبُرُ", a: "menyeberangi" }, { m: "هَدَمَ", d: "يَهْدِمُ", a: "merobohkan" }, { m: "بَنَى", d: "يَبْنِي", a: "membangun" }, { m: "زَيَّنَ", d: "يُزَيِّنُ", a: "menghias" }],
+  u17l2: [{ m: "أَضَاءَ", d: "يُضِيءُ", a: "menyala" }, { m: "تَوَقَّفَ", d: "يَتَوَقَّفُ", a: "berhenti" }, { m: "رَمَى", d: "يَرْمِي", a: "melempar" }, { m: "سَقَى", d: "يَسْقِي", a: "menyiram" }]
+});
+Object.assign(KALIMAT_KOMPLEKS, {
+  u17l1: { arab: "أَعْبُرُ الْجِسْرَ ثُمَّ أَدْخُلُ مِنَ الْبَوَّابَةِ", arti: "Saya menyeberangi jembatan lalu masuk dari gerbang." },
+  u17l2: { arab: "يُضِيءُ مِصْبَاحُ الشَّارِعِ عِنْدَ الْمَسَاءِ", arti: "Lampu jalan menyala saat malam." }
+});
+UNITS.push({ id: "u17", level: 1, nama: "Kota dan jalan", desc: "Jalan, bangunan, dan benda di luar rumah", pelajaran: [
+  { id: "u17l1", judul: "Jalan dan bangunan", penjelasan: "Jalan, jembatan, dan bangunan di sekitar kita.",
+    kosakata: [
+      { arab: "طَرِيقٌ", latin: "ṭarīq", arti: "jalan raya" },
+      { arab: "جِسْرٌ", latin: "jisr", arti: "jembatan" },
+      { arab: "بَوَّابَةٌ", latin: "bawwābah", arti: "gerbang" },
+      { arab: "سِيَاجٌ", latin: "siyāj", arti: "pagar" },
+      { arab: "دَرَجٌ", latin: "daraj", arti: "tangga" },
+      { arab: "بَيْتٌ", latin: "bayt", arti: "rumah" }
+    ],
+    contoh: [{ arab: "الْبَيْتُ بِجَانِبِ الطَّرِيقِ", arti: "Rumah di samping jalan." }],
+    kuis: [
+      { tanya: "Apa arti جِسْرٌ?", pilihan: ["jembatan", "gerbang", "tangga", "pagar"], benar: 0, jelas: "جِسْرٌ berarti jembatan." },
+      { tanya: "Kata mana yang berarti tangga?", pilihan: ["دَرَجٌ", "سِيَاجٌ", "بَوَّابَةٌ", "جِسْرٌ"], benar: 0, jelas: "دَرَجٌ berarti tangga." },
+      { tanya: "Apa arti طَرِيقٌ?", pilihan: ["jalan raya", "jalan kecil", "sungai", "trotoar"], benar: 0, jelas: "طَرِيقٌ berarti jalan raya." }
+    ] },
+  { id: "u17l2", judul: "Benda di jalan", penjelasan: "Benda yang sering ada di pinggir jalan dan di kota.",
+    kosakata: [
+      { arab: "عَمُودُ الْكَهْرَبَاءِ", latin: "ʿamūd al-kahrabāʾI", arti: "tiang listrik" },
+      { arab: "مِصْبَاحُ الشَّارِعِ", latin: "miṣbāḥ ash-shāriʿ", arti: "lampu jalan" },
+      { arab: "رَصِيفٌ", latin: "raṣīf", arti: "trotoar" },
+      { arab: "نَهْرٌ", latin: "nahr", arti: "sungai" },
+      { arab: "زُقَاقٌ", latin: "zuqāq", arti: "jalan kecil" }
+    ],
+    contoh: [{ arab: "عَمُودُ الْكَهْرَبَاءِ أَمَامَ الْبَيْتِ", arti: "Tiang listrik di depan rumah." }],
+    kuis: [
+      { tanya: "Apa arti نَهْرٌ?", pilihan: ["sungai", "trotoar", "jalan kecil", "tiang listrik"], benar: 0, jelas: "نَهْرٌ berarti sungai." },
+      { tanya: "Kata mana yang berarti trotoar?", pilihan: ["رَصِيفٌ", "نَهْرٌ", "زُقَاقٌ", "عَمُودٌ"], benar: 0, jelas: "رَصِيفٌ berarti trotoar." },
+      { tanya: "Apa arti زُقَاقٌ?", pilihan: ["jalan kecil", "jalan raya", "gerbang", "jembatan"], benar: 0, jelas: "زُقَاقٌ berarti jalan kecil." }
+    ] }
+] });
+
+const IKON_EXTRA14 = { "sirup": "🧃", "kopi": "☕", "teh": "🍵", "hari Senin": "📆", "hari Selasa": "📆", "hari Rabu": "📆", "hari Kamis": "📆", "kemarin": "⏪", "kemarin lusa": "⏪", "lusa": "⏩", "minggu depan": "⏭️", "minggu lalu": "⏮️", "Mei": "🌼", "Juni": "☀️", "Juli": "🏖️", "Agustus": "🇮🇩", "September": "🍂", "Oktober": "🎃", "November": "🍁", "Desember": "🎄", "gelisah": "😕", "kelas": "🏷️", "ruangan": "🚪" };
+UNITS.find(u => u.id === "u4").pelajaran.find(p => p.id === "u4l1").kosakata.push(
+  { arab: "سِيرُوبٌ", latin: "sīrūb", arti: "sirup" },
+  { arab: "قَهْوَةٌ", latin: "qahwah", arti: "kopi" },
+  { arab: "شَايٌ", latin: "shāy", arti: "teh" }
+);
+UNITS.find(u => u.id === "u5").pelajaran.find(p => p.id === "u5l1").kosakata.push(
+  { arab: "الِاِثْنَيْنِ", latin: "al-ithnayn", arti: "hari Senin" },
+  { arab: "الثُّلَاثَاءِ", latin: "ath-thulāthāʾI", arti: "hari Selasa" },
+  { arab: "الْأَرْبِعَاءِ", latin: "al-arbaʿāʾI", arti: "hari Rabu" },
+  { arab: "الْخَمِيسِ", latin: "al-khammīs", arti: "hari Kamis" },
+  { arab: "أَمْسِ", latin: "ams", arti: "kemarin" },
+  { arab: "أَوَّلَ أَمْسِ", latin: "awwala ams", arti: "kemarin lusa" },
+  { arab: "بَعْدَ غَدٍ", latin: "baʿda ghad", arti: "lusa" },
+  { arab: "الْأُسْبُوعَ الْقَادِمَ", latin: "al-usbūʿa al-qādima", arti: "minggu depan" },
+  { arab: "الْأُسْبُوعَ الْمَاضِيَ", latin: "al-usbūʿa al-māḍiya", arti: "minggu lalu" }
+);
+UNITS.find(u => u.id === "u7").pelajaran.find(p => p.id === "u7l1").kosakata.push(
+  { arab: "مَايُوْ", latin: "māyū", arti: "Mei" },
+  { arab: "يُونْيُوْ", latin: "yūniyu", arti: "Juni" },
+  { arab: "يُولْيُوْ", latin: "yūlyu", arti: "Juli" },
+  { arab: "أَغُسْطُسُ", latin: "aghusṭus", arti: "Agustus" },
+  { arab: "سِبْتَمْبِرُ", latin: "sibtambir", arti: "September" },
+  { arab: "أُكْتُوبِرُ", latin: "ukttūbir", arti: "Oktober" },
+  { arab: "نُوفَمْبِرُ", latin: "nūfambir", arti: "November" },
+  { arab: "دِيسَمْبِرُ", latin: "dīsambir", arti: "Desember" }
+);
+UNITS.find(u => u.id === "u8").pelajaran.find(p => p.id === "u8l1").kosakata.push(
+  { arab: "قَلِقٌ", latin: "qaliq", arti: "gelisah" }
+);
+UNITS.find(u => u.id === "u10").pelajaran.find(p => p.id === "u10l1").kosakata.push(
+  { arab: "فَصْلٌ", latin: "faṣl", arti: "kelas" },
+  { arab: "غُرْفَةٌ", latin: "ghurfah", arti: "ruangan" }
+);
+const USLUB = [
+  { arab: "مَا أَجْمَلَ هَذَا!", arti: "Betapa indahnya ini!", nama: "Uslub Ta'ajjub (kekaguman)", jelas: "Dipakai untuk menyatakan kagum pada sesuatu." },
+  { arab: "عَلَى الرَّأْسِ وَالْعَيْنِ", arti: "Dengan senang hati", nama: "Ungkapan sehari-hari", jelas: "Dipakai untuk menyatakan kesediaan dengan hormat." }
+];
+
+const IKON = { "halo / selamat datang": "👋", "terima kasih": "🙏", "ya": "✅", "tidak": "❌", "saya": "🙋", "nama saya": "🪪", "kamu (laki-laki)": "🧑", "ayah": "👨", "ibu": "👩", "saudara laki-laki": "👦", "saudara perempuan": "👧", "satu": "1️⃣", "dua": "2️⃣", "tiga": "3️⃣", "empat": "4️⃣", "lima": "5️⃣", "air": "💧", "roti": "🍞", "kurma": "🌴", "susu": "🥛", "hari ini": "📅", "besok": "➡️", "hari Ahad": "🌤️", "hari Jumat": "🕌", "jam": "⏰", "sekarang": "⏱️", "pagi": "🌅", "sore / malam": "🌇", "setengah": "🕧", "Januari": "❄️", "Februari": "💝", "Maret": "🌸", "April": "🌧️", "bulan": "🌙", "senang / bahagia": "😊", "sedih": "😢", "marah": "😠", "lapar": "🍽️", "lelah": "😴" };
+Object.assign(IKON, IKON_EXTRA);
+Object.assign(IKON, IKON_EXTRA2);
+Object.assign(IKON, IKON_EXTRA3);
+Object.assign(IKON, IKON_EXTRA4);
+Object.assign(IKON, IKON_EXTRA5);
+const IKON_EXTRA6 = { "ini": "👉", "ini (untuk perempuan)": "👉", "itu": "👈", "itu (untuk perempuan)": "👈", "di sini": "📍", "di sana": "🏁", "di belakang": "🔙", "di depan": "🔜", "di samping": "🤝", "diantara": "🔀", "di atas": "⬆️", "di bawah": "⬇️", "di kanan": "➡️", "di kiri": "⬅️", "maju": "🚶", "mundur": "🔙" };
+Object.assign(IKON, IKON_EXTRA6);
+Object.assign(IKON, IKON_EXTRA7);
+Object.assign(IKON, IKON_EXTRA8);
+Object.assign(IKON, IKON_EXTRA9);
+Object.assign(IKON, IKON_EXTRA10);
+Object.assign(IKON, IKON_EXTRA11);
+Object.assign(IKON, IKON_EXTRA12);
+Object.assign(IKON, IKON_EXTRA13);
+Object.assign(IKON, IKON_EXTRA14);
+USLUB.push(
+  { arab: "مَا شَاءَ اللَّهُ", arti: "Masya Allah", nama: "Ungkapan kekaguman", jelas: "Dipakai saat kagum pada sesuatu yang baik." },
+  { arab: "إِنْ شَاءَ اللَّهُ", arti: "Insya Allah", nama: "Ungkapan niat", jelas: "Dipakai saat berjanji atau berencana." },
+  { arab: "بِسْمِ اللَّهِ", arti: "Dengan nama Allah", nama: "Ungkapan memulai", jelas: "Dipakai saat memulai sesuatu." },
+  { arab: "أَهْلًا وَسَهْلًا", arti: "Selamat datang", nama: "Sambutan", jelas: "Dipakai untuk menyambut tamu." },
+  { arab: "عَلَى مَهْلِكَ", arti: "Pelan-pelan", nama: "Ungkapan meminta tenang", jelas: "Dipakai saat meminta seseorang melambat." },
+  { arab: "حَيَّاكَ اللَّهُ", arti: "Semoga Allah memberkahimu", nama: "Balasan hormat", jelas: "Dipakai untuk membalas salam atau sapaan." },
+  { arab: "أَحْسَنْتَ", arti: "Kamu telah berbuat baik", nama: "Ungkapan pujian", jelas: "Dipakai untuk memuji seseorang." },
+  { arab: "بَارَكَ اللَّهُ فِيكَ", arti: "Semoga Allah memberkahimu", nama: "Ungkapan terima kasih", jelas: "Dipakai sebagai balasan ucapan terima kasih." }
+);
+function tapSfx() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = "triangle";
+    o.frequency.value = 720;
+    const t = audioCtx.currentTime;
+    g.gain.setValueAtTime(0.08, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + 0.08);
+  } catch (e) {}
+}
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("button, .card.clickable")) tapSfx(); });
+function mascotTap() {
+  const acts = [["read", "Lagi baca buku dulu, sebentar."], ["look", "Eh, siapa tuh? Hehe."], ["sway", "La la la, lagi santai."], ["hop", "Yey, ayo belajar!"], ["wiggle", "Hehe, geli!"], ["walkL", "Jalan-jalan ke kiri dulu!"], ["walkR", "Ke kanan ah, seru!"]];
+  const [act, text] = pick(acts);
+  showToast(text, 2000);
+  const dx = Math.max(60, app.clientWidth / 2 - 70);
+  state.walkDx = act === "walkL" ? -dx : act === "walkR" ? dx : null;
+  state.act = act.startsWith("walk") ? "hop" : act;
+  state.mood = "happy";
+  render();
+  setTimeout(() => { if (state.screen === "home") { state.act = null; state.walkDx = null; state.mood = "idle"; render(); } }, 2600);
+}
+const PRAISE = ["Mantap!", "Masya Allah!", "Hebat!", "Benar sekali!"];
+const DEFAULT_PROGRESS = { xp: 0, dailyGoal: 20, dailyDone: 0, completed: {}, resume: {}, level: 1, uslubIdx: 0, onboarded: false };
+const LOCAL_KEY = "lughatuna-progress-local";
+
+// ===== STATE =====
+const state = {
+  screen: "splash", onboard: 0,
+  progress: Object.assign({}, DEFAULT_PROGRESS),
+  cloud: null,        // { db, uid } jika pengguna sudah login claude.ai
+  cloudStatus: "checking", // checking | synced | local
+  current: null, queue: [], qIdx: 0, picked: null, score: 0, mistakes: [],
+  mood: "idle", busy: false, mode: "normal"
+};
+
+// ===== PENYIMPANAN =====
+function readLocal() { try { return JSON.parse(localStorage.getItem(LOCAL_KEY)) || null; } catch (e) { return null; } }
+function writeLocal(v) { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(v)); } catch (e) {} }
+function withTimeout(p, ms) { return Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]); }
+
+async function initCloud() {
+  if (!window.claude || !claude.use) { state.cloudStatus = "local"; return; }
+  try {
+    const user = await withTimeout(claude.use("user"), 4000);
+    const db = await withTimeout(claude.use("db"), 4000);
+    if (!user || !db) { state.cloudStatus = "local"; return; }
+    const uid = await user.id();
+    const ref = db.doc("data/users/" + uid + "/progress");
+    const snap = await ref.get();
+    if (snap.exists) {
+      state.progress = Object.assign({}, DEFAULT_PROGRESS, snap.data());
+    } else if (!snap.metadata || !snap.metadata.fromCache) {
+      // Pertama kali di akun ini: bawa progres lokal (jika ada) ke akun.
+      const local = readLocal();
+      if (local) state.progress = Object.assign({}, DEFAULT_PROGRESS, local);
+      await ref.set(state.progress);
+    }
+    state.cloud = { db, uid };
+    state.cloudStatus = "synced";
+  } catch (e) {
+    state.cloudStatus = "local";
+  }
+}
+
+function saveProgress() {
+  writeLocal(state.progress);
+  if (state.cloud) {
+    state.cloud.db.doc("data/users/" + state.cloud.uid + "/progress").set(state.progress).catch(() => {});
+  }
+}
+
+// ===== HELPERS =====
+const app = document.getElementById("app");
+const nav = document.getElementById("nav");
+function go(screen, extra) { Object.assign(state, extra || {}, { screen }); render(); window.scrollTo(0, 0); }
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+function isArab(t) { return /[\u0600-\u06FF]/.test(t); }
+function esc(t) { return String(t).replace(/'/g, "\\'"); }
+function showToast(text, ms) {
+  document.querySelectorAll(".toast").forEach(el => el.remove());
+  const el = document.createElement("div");
+  el.className = "toast"; el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), ms);
+}
+function getArabicVoice() {
+  return new Promise(resolve => {
+    const find = () => speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith("ar"));
+    const first = find();
+    if (first) return resolve(first);
+    let done = false;
+    const finish = () => { if (done) return; done = true; resolve(find() || null); };
+    speechSynthesis.onvoiceschanged = () => { if (find()) finish(); };
+    setTimeout(finish, 2500);
+  });
+}
+async function speak(text) {
+  if (!("speechSynthesis" in window)) { showToast("Browser ini belum mendukung suara.", 3000); return; }
+  const ar = await getArabicVoice();
+  if (!ar && !window.__lughatunaWarned) { window.__lughatunaWarned = true; showToast("Suara Arab belum terpasang, jadi memakai suara bawaan.", 2500); }
+  const u = new SpeechSynthesisUtterance(text);
+  if (ar) { u.voice = ar; u.lang = ar.lang; } else { u.lang = "ar-SA"; }
+  u.rate = 0.85;
+  const parts = text.replace(/[؟،!.]/g, " ").split(/\s+/).filter(Boolean);
+  speechSynthesis.cancel();
+  let i = 0;
+  const next = () => {
+    if (i >= parts.length) return;
+    const w = new SpeechSynthesisUtterance(parts[i++]);
+    window.__lughatunaUtt = w;
+    if (ar) { w.voice = ar; w.lang = ar.lang; } else { w.lang = "ar-SA"; }
+    w.rate = 0.85;
+    w.onend = () => setTimeout(next, 120);
+    w.onerror = next;
+    speechSynthesis.speak(w);
+  };
+  next();
+}
+function allLessons() { return UNITS.flatMap(u => u.pelajaran.map(p => Object.assign({ unit: u.nama, level: u.level }, p))); }
+function levelLessons(id) { return allLessons().filter(l => l.level === id); }
+function levelPct(id) {
+  const ls = levelLessons(id);
+  if (!ls.length) return 0;
+  return Math.round(ls.filter(l => state.progress.completed[l.id] !== undefined).length / ls.length * 100);
+}
+function mascot(mood) {
+  const happy = mood === "happy", sad = mood === "sad";
+  const eyes = happy
+    ? '<path d="M35 50 Q40 45 45 50 M55 50 Q60 45 65 50" fill="none" stroke="#141414" stroke-width="3" stroke-linecap="round"/>'
+    : '<circle cx="40" cy="50" r="3.5" fill="#141414"/><circle cx="60" cy="50" r="3.5" fill="#141414"/>';
+  const mouth = happy ? "M40 62 Q50 72 60 62" : sad ? "M40 68 Q50 60 60 68" : "M42 64 Q50 68 58 64";
+  return `<svg class="mascot ${happy ? "bounce" : ""} act-${state.act || "none"}" viewBox="0 0 100 100" role="img" aria-label="Maskot kucing">
+    <polygon points="22,38 30,12 44,30" fill="#fff" stroke="#141414" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="78,38 70,12 56,30" fill="#fff" stroke="#141414" stroke-width="3" stroke-linejoin="round"/>
+    <path class="tail" d="M82 74 Q110 66 104 40" fill="none" stroke="#141414" stroke-width="4" stroke-linecap="round"/><ellipse cx="50" cy="58" rx="34" ry="30" fill="#fff" stroke="#141414" stroke-width="3"/>
+    ${eyes}
+    <path d="${mouth}" fill="none" stroke="#141414" stroke-width="3" stroke-linecap="round"/>
+    <rect x="58" y="78" width="30" height="20" rx="3" fill="#1E7A4C" stroke="#141414" stroke-width="2"/>
+    <text x="73" y="93" font-family="Amiri, serif" font-size="13" text-anchor="middle" fill="#fff">ب</text><g class="book"><rect x="32" y="62" width="36" height="24" rx="2" fill="#1E7A4C" stroke="#141414" stroke-width="2" transform="rotate(-8 50 74)"/><line x1="50" y1="63" x2="50" y2="85" stroke="#fff" stroke-width="2" transform="rotate(-8 50 74)"/></g>
+  </svg>`;
+}
+
+// ===== SCREENS =====
+const screens = {
+  splash() {
+    return `<div class="screen" style="justify-content:center;align-items:center;text-align:center;background:var(--green);color:#fff;">
+      <div class="arab" style="font-size:44px;">لُغَتُنَا</div>
+      <h1 style="color:#fff;">LUGHAТUNA</h1>
+      <p style="opacity:.9;">Bahasa kita. Belajar Bahasa Arab langkah demi langkah.</p>
+      <p style="margin-top:auto;font-size:12px;opacity:.55;">Hasbi Asidik Yusuf</p>
+    </div>`;
+  },
+
+  onboard() {
+    const slides = [
+      { t: "Belajar sedikit demi sedikit", d: "Setiap pelajaran hanya beberapa kata, lalu langsung dipraktikkan lewat kuis." },
+      { t: "Kenali setiap kata", d: "Kosakata ditulis berharakat, lengkap dengan terjemahan, contoh kalimat, dan pelafalan." },
+      { t: "Kumpulkan XP", d: "Jawaban benar langsung lanjut. Jawaban salah ditampilkan jawabannya, lalu ditinjau di akhir." }
+    ];
+    const s = slides[state.onboard];
+    const last = state.onboard === slides.length - 1;
+    return `<div class="screen">
+      <div class="push"></div>
+      ${mascot("idle")}
+      <div class="card soft" style="text-align:center;"><h2>${s.t}</h2><p style="margin-top:8px;">${s.d}</p></div>
+      <div class="dots">${slides.map((_, i) => `<span class="${i === state.onboard ? "on" : ""}"></span>`).join("")}</div>
+      <div class="push"></div>
+      <button class="btn primary" onclick="${last ? "finishOnboard()" : "state.onboard++;render()"}">Lanjut</button>
+      <button class="btn ghost" onclick="finishOnboard()">Lewati</button>
+    </div>`;
+  },
+
+  levels() {
+    return `<div class="screen" style="padding-top:24px;">
+      <h1>Pilih level kamu</h1>
+      <p class="muted">Kamu bisa mengubahnya nanti di profil.</p>
+      ${LEVELS.map(l => `<button class="card clickable" style="opacity:${l.aktif ? 1 : .55};" ${l.aktif ? "" : "disabled"} onclick="chooseLevel(${l.id})">
+        <div class="row"><h2>${l.nama}</h2><span class="grow"></span><span class="pill">${l.sub}</span></div>
+        <p class="muted" style="margin-top:6px;">${l.aktif ? l.desc : "Segera hadir"}</p>
+      </button>`).join("")}
+    </div>`;
+  },
+
+  placement() {
+    const q = UNITS[0].pelajaran[0].kuis[0];
+    return `<div class="topbar"><button class="back" onclick="go('levels')" aria-label="Kembali">←</button></div>
+    <div class="screen">
+      <h1>Tes penempatan</h1>
+      <p class="muted">Sekadar untuk melihat dari mana kamu mulai.</p>
+      <div class="card"><p style="font-size:18px;font-weight:800;">${q.tanya}</p></div>
+      ${q.pilihan.map((p, i) => `<button class="btn choice" onclick="placementDone(${i === q.benar})">${isArab(p) ? `<span class="arab lg" style="font-size:22px;">${p}</span>` : p}</button>`).join("")}
+    </div>`;
+  },
+
+  home() {
+    const lv = LEVELS.find(l => l.id === state.progress.level) || LEVELS[0];
+    const pct = levelPct(lv.id);
+    const u = USLUB[state.progress.uslubIdx % USLUB.length];
+    const next = levelLessons(lv.id).find(l => state.progress.completed[l.id] === undefined);
+    const dailyPct = Math.min(100, Math.round(state.progress.dailyDone / state.progress.dailyGoal * 100));
+    return `<div class="screen">
+      <div class="row"><div><p class="muted">Selamat datang kembali</p><h1>Ahlan!</h1></div><span class="grow"></span><span class="pill xp">${state.progress.xp} XP</span></div>
+      <div onclick="mascotTap()" style="cursor:pointer;position:relative;${state.walkDx ? `--dx:${state.walkDx}px;animation:walk 2.6s ease-in-out 1;` : ""}">${mascot(state.mood)}</div>
+      <div class="card">
+        <div class="row"><h2>${lv.nama}</h2><span class="grow"></span><span class="muted">${pct}%</span></div>
+        <div class="bar" style="margin-top:10px;"><span style="width:${pct}%"></span></div>
+      </div>
+      <div class="card soft">
+        <div class="row"><h2>Target harian</h2><span class="grow"></span><span class="muted">${state.progress.dailyDone}/${state.progress.dailyGoal} XP</span></div>
+        <div class="bar" style="margin-top:10px;"><span style="width:${dailyPct}%"></span></div>
+      </div>
+      ${next
+        ? `<button class="btn primary" onclick="startLesson('${next.id}')">${state.progress.resume[next.id] !== undefined ? "Lanjutkan" : "Mulai"}: ${next.judul}</button>`
+        : `<div class="card soft"><h2>Level ini sudah selesai</h2></div>`}
+      <div class="card clickable" onclick="state.progress.uslubIdx++;saveProgress();render()">
+        <p class="muted">USLUB OF THE DAY</p>
+        <p class="arab lg" style="margin-top:6px;">${u.arab}</p>
+        <p style="margin-top:4px;"><b>${u.arti}</b></p>
+        <p class="muted" style="margin-top:6px;">${u.nama}. ${u.jelas}</p>
+        <div class="row" style="margin-top:10px;"><span class="grow"></span><span class="muted">Ketuk untuk berikutnya</span></div>
+      </div>
+    </div>`;
+  },
+
+  takallam() {
+    return `<div class="screen">
+      <h1>Takallam</h1>
+      <p class="muted">Pilih level untuk melihat unit dan pelajarannya.</p>
+      ${LEVELS.map(l => `<button class="card clickable" style="opacity:${l.aktif ? 1 : .55};" ${l.aktif ? "" : "disabled"} onclick="state.progress.level=${l.id};saveProgress();go('units')">
+        <div class="row"><h2>${l.nama}</h2><span class="grow"></span><span class="pill">${levelPct(l.id)}%</span></div>
+        <p class="muted" style="margin-top:4px;">${l.aktif ? l.desc : "Segera hadir"}</p>
+      </button>`).join("")}
+    </div>`;
+  },
+
+  units() {
+    if ((LEVELS.find(l => l.id === state.progress.level) || LEVELS[0]).id === 2) return dialogListHtml();
+    const lv = LEVELS.find(l => l.id === state.progress.level) || LEVELS[0];
+    const units = UNITS.filter(u => u.level === lv.id);
+    return `<div class="topbar"><button class="back" onclick="go('takallam')" aria-label="Kembali">←</button><h2>${lv.nama}</h2></div>
+    <div class="screen">
+      ${units.map(u => `<div class="card">
+        <h2>${u.nama}</h2><p class="muted" style="margin-top:4px;">${u.desc}</p>
+        <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px;">
+          ${u.pelajaran.map(p => `<button class="btn" onclick="startLesson('${p.id}')">${state.progress.completed[p.id] !== undefined ? "✓ " : ""}${p.judul}</button>`).join("")}
+        </div>
+      </div>`).join("")}
+    </div>`;
+  },
+
+  lesson() {
+    const p = state.current;
+    return `<div class="topbar"><button class="back" onclick="go('units')" aria-label="Kembali">←</button><h2>${p.judul}</h2></div>
+    <div class="screen">
+      <p>${p.penjelasan}</p>
+      ${bodyDiagramHtml(p)}
+      <h2>Kosakata</h2>
+      ${p.kosakata.map(k => `<div class="card row">
+        <div class="ikon" aria-hidden="true">${IKON[k.arti] || "🔤"}</div><div class="grow"><div class="arab lg">${k.arab}</div><p class="muted">${k.latin} · ${k.arti}</p></div>
+        <button class="btn small" onclick="speak('${esc(k.arab)}')" aria-label="Dengarkan ${k.arti}">🔊</button>
+      </div>`).join("")}
+      <h2>Contoh kalimat</h2>
+      ${p.contoh.map(c => `<div class="card soft">
+        <div class="arab lg">${c.arab}</div><p class="muted">${c.arti}</p>
+        
+      </div>`).join("")}
+      ${kataKerjaHtml(p)}
+      <button class="btn primary" onclick="startQuiz(false)">${state.progress.resume[p.id] !== undefined ? "Lanjutkan latihan" : "Mulai latihan"}</button>
+    </div>`;
+  },
+
+  quiz() {
+    const q = state.queue[state.qIdx];
+    const answered = state.picked !== null;
+    const progress = Math.round(state.qIdx / state.queue.length * 100);
+    return `<div class="topbar"><button class="back" onclick="exitQuiz()" aria-label="Keluar latihan">✕</button><div class="bar grow"><span style="width:${progress}%"></span></div></div>
+    <div class="screen">
+      <p class="muted">Soal ${state.qIdx + 1} dari ${state.queue.length}${state.mode === "ulang" ? " · ulang kesalahan" : ""}</p>
+      <h1 style="font-size:20px;">${q.tanya}</h1>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        ${q.pilihan.map((opt, i) => {
+          let cls = "";
+          if (answered && i === q.benar) cls = "correct";
+          else if (answered && i === state.picked) cls = "wrong";
+          return `<button class="btn choice ${cls}" ${answered ? "disabled" : ""} onclick="answer(${i})">${isArab(opt) ? `<span class="arab lg" style="font-size:24px;">${opt}</span>` : opt}</button>`;
+        }).join("")}
+      </div>
+      ${answered && state.picked !== q.benar ? `<div class="feedback no">Jawaban yang benar: ${q.pilihan[q.benar]}<small>${q.jelas}</small></div>` : ""}
+    </div>`;
+  },
+
+  result() {
+    const total = state.queue.length;
+    const perfect = state.mistakes.length === 0;
+    return `<div class="screen">
+      <div style="text-align:center;">${mascot(resultInfo().mood)}</div>
+      <h1 style="text-align:center;">${resultInfo().t}</h1>
+      <p style="text-align:center;">Benar ${total - state.mistakes.length} dari ${total} soal (${resultInfo().pct}%).</p>
+      <div class="pill xp" style="align-self:center;">+${state.score * 10} XP</div>
+      ${state.mistakes.length ? `<h2>Yang perlu ditinjau</h2>
+        ${state.mistakes.map(m => `<div class="mistake">
+          <p style="font-weight:800;">${m.tanya}</p>
+          <p class="muted">Kamu pilih: ${m.dipilih}</p>
+          <p><b>Jawaban benar: ${m.benar}</b></p>
+          <p class="muted" style="margin-top:4px;">${m.jelas}</p>
+        </div>`).join("")}
+        <button class="btn" onclick="startQuiz(true)">Ulangi kesalahan saja</button>` : ""}
+      <div class="push"></div>
+      <button class="btn primary" onclick="go('units')">Kembali ke unit</button>
+      <button class="btn" onclick="startQuiz(false)">Ulangi semua soal</button>
+    </div>`;
+  },
+
+  profile() {
+    const done = Object.keys(state.progress.completed).length;
+    const statusText = state.cloudStatus === "synced"
+      ? "Progres tersimpan di akun claude.ai kamu dan bisa dibuka dari perangkat lain."
+      : "Progres hanya tersimpan di perangkat ini. Masuk ke claude.ai untuk menyimpannya ke akun.";
+    return `<div class="screen">
+      <h1>Profil</h1>
+      <div class="card"><h2>${state.cloudStatus === "synced" ? "Akun tersinkron" : "Belum masuk"}</h2><p class="muted" style="margin-top:4px;">${statusText}</p></div>
+      <div class="card"><div class="row"><span>Total XP</span><span class="grow"></span><b>${state.progress.xp}</b></div>
+        <div class="row" style="margin-top:8px;"><span>Pelajaran selesai</span><span class="grow"></span><b>${done}</b></div></div>
+      <div class="card"><div class="row"><span>Target harian (XP)</span><span class="grow"></span>
+        <button class="btn small" onclick="state.progress.dailyGoal=Math.max(10,state.progress.dailyGoal-10);saveProgress();render()">−</button>
+        <b style="margin:0 8px;">${state.progress.dailyGoal}</b>
+        <button class="btn small" onclick="state.progress.dailyGoal+=10;saveProgress();render()">+</button></div></div>
+      <button class="btn" onclick="go('levels')">Ganti level</button>
+      <button class="btn danger" onclick="resetProgress()">Hapus progres</button>
+    </div>`;
+  }
+};
+
+const DIALOG = [
+  { id: "d1", judul: "Di mall", latar: "Kamu sedang belanja dan bertanya kepada penjual.", baris: [
+    { s: "A", ar: "مَرْحَبًا!", arti: "Halo!" },
+    { s: "K", pilihan: [{ ar: "مَرْحَبًا", arti: "Halo" }, { ar: "لَا", arti: "Tidak" }, { ar: "نَعَم", arti: "Ya" }], benar: 0, jelas: "Balas sapaan dengan مَرْحَبًا." },
+    { s: "A", ar: "أَهْلًا وَسَهْلًا، كَيْفَ حَالُكَ؟", arti: "Selamat datang, apa kabar?" },
+    { s: "K", pilihan: [{ ar: "بِخَيْرٍ، شُكْرًا", arti: "Baik, terima kasih" }, { ar: "لَا بَأْسَ عَلَيْكَ", arti: "Tidak apa-apa" }, { ar: "مَعَ السَّلَامَةِ", arti: "Selamat tinggal" }], benar: 0, jelas: "Jawab kabarmu lalu ucapkan terima kasih." },
+    { s: "A", ar: "هَلْ تُرِيدُ شَيْئًا؟", arti: "Apakah kamu mau sesuatu?" },
+    { s: "K", pilihan: [{ ar: "نَعَم، أُرِيدُ مَاءً", arti: "Ya, saya mau air" }, { ar: "أَنَا مِنْ إِنْدُونَيسِيَا", arti: "Saya dari Indonesia" }, { ar: "عِنْدِي خَمْسَةُ كُتُبٍ", arti: "Saya punya lima buku" }], benar: 0, jelas: "Jawab ya lalu sebutkan yang kamu mau." },
+    { s: "A", ar: "تَفَضَّلْ! هَذَا مَاءٌ.", arti: "Silakan! Ini air." },
+    { s: "K", pilihan: [{ ar: "شُكْرًا", arti: "Terima kasih" }, { ar: "لَا", arti: "Tidak" }, { ar: "وَاحِدٌ", arti: "Satu" }], benar: 0, jelas: "Ucapkan شُكْرًا saat menerima sesuatu." },
+    { s: "A", ar: "عَفْوًا! مَعَ السَّلَامَةِ.", arti: "Sama-sama! Selamat tinggal." },
+    { s: "K", pilihan: [{ ar: "إِلَى اللِّقَاءِ", arti: "Sampai jumpa" }, { ar: "صَبَاحُ الْخَيْرِ", arti: "Selamat pagi" }, { ar: "أَنَا جَائِعٌ", arti: "Saya lapar" }], benar: 0, jelas: "Pamit dengan إِلَى اللِّقَاءِ." }
+  ] },
+  { id: "d2", judul: "Di sekolah", latar: "Kamu baru datang ke sekolah dan berbicara dengan guru.", baris: [
+    { s: "A", ar: "مَرْحَبًا! مَا اسْمُكَ؟", arti: "Halo! Siapa namamu?" },
+    { s: "K", pilihan: [{ ar: "اِسْمِي أَحْمَدُ", arti: "Nama saya Ahmad" }, { ar: "نَعَم", arti: "Ya" }, { ar: "شُكْرًا", arti: "Terima kasih" }], benar: 0, jelas: "Sebutkan nama dengan اِسْمِي." },
+    { s: "A", ar: "مِنْ أَيْنَ أَنْتَ؟", arti: "Kamu dari mana?" },
+    { s: "K", pilihan: [{ ar: "أَنَا مِنْ إِنْدُونَيسِيَا", arti: "Saya dari Indonesia" }, { ar: "عِنْدِي خَمْسَةُ كُتُبٍ", arti: "Saya punya lima buku" }, { ar: "أَنَا جَائِعٌ", arti: "Saya lapar" }], benar: 0, jelas: "Sebutkan asalmu dengan أَنَا مِنْ." },
+    { s: "A", ar: "كَمْ عُمْرُكَ؟", arti: "Berapa umurmu?" },
+    { s: "K", pilihan: [{ ar: "عُمْرِي عِشْرُونَ سَنَةً", arti: "Umur saya dua puluh tahun" }, { ar: "هَذَا أَبِي", arti: "Ini ayah saya" }, { ar: "هُنَاكَ", arti: "Di sana" }], benar: 0, jelas: "Sebutkan umurmu dengan عُمْرِي." },
+    { s: "A", ar: "هَلْ تُحِبُّ الدِّرَاسَةَ؟", arti: "Apakah kamu suka belajar?" },
+    { s: "K", pilihan: [{ ar: "نَعَم، أُحِبُّ الدِّرَاسَةَ", arti: "Ya, saya suka belajar" }, { ar: "أَنَا فِي الْمَدْرَسَةِ", arti: "Saya di sekolah" }, { ar: "عِنْدِي خَمْسَةُ أَقْلَامٍ", arti: "Saya punya lima pulpen" }], benar: 0, jelas: "Jawab ya dengan نَعَم." },
+    { s: "A", ar: "اُدْخُلْ الْفَصْلَ.", arti: "Masuklah ke kelas." },
+    { s: "K", pilihan: [{ ar: "شُكْرًا", arti: "Terima kasih" }, { ar: "أَيْنَ الْبَيْتُ؟", arti: "Di mana rumah?" }, { ar: "عِنْدِي سَبْعَةُ أَقْلَامٍ", arti: "Saya punya tujuh pulpen" }], benar: 0, jelas: "Ucapkan terima kasih sebelum masuk." }
+  ] },
+  { id: "d3", judul: "Di rumah sakit", latar: "Kamu datang ke rumah sakit karena merasa tidak enak badan.", baris: [
+    { s: "A", ar: "مَرْحَبًا، مَا بِكَ؟", arti: "Halo, ada apa denganmu?" },
+    { s: "K", pilihan: [{ ar: "أَنَا مُتْعَبٌ", arti: "Saya lelah" }, { ar: "أَنَا سَعِيدٌ", arti: "Saya senang" }, { ar: "شُكْرًا", arti: "Terima kasih" }], benar: 0, jelas: "Sebutkan keadaanmu dengan أَنَا + kata sifat." },
+    { s: "A", ar: "هَلْ عِنْدَكَ أَلَمٌ؟", arti: "Apakah kamu merasa sakit?" },
+    { s: "K", pilihan: [{ ar: "نَعَم، رِجْلِي تُؤْلِمُنِي", arti: "Ya, kaki saya sakit" }, { ar: "أَنَا فِي الْمَدْرَسَةِ", arti: "Saya di sekolah" }, { ar: "عِنْدِي خَمْسَةُ أَقْلَامٍ", arti: "Saya punya lima pulpen" }], benar: 0, jelas: "Jawab ya lalu sebutkan bagian yang sakit." },
+    { s: "A", ar: "أَيْنَ يُؤْلِمُكَ؟", arti: "Di mana sakitnya?" },
+    { s: "K", pilihan: [{ ar: "رَأْسِي يُؤْلِمُنِي", arti: "Kepala saya sakit" }, { ar: "هَذَا أَبِي", arti: "Ini ayah saya" }, { ar: "شُكْرًا", arti: "Terima kasih" }], benar: 0, jelas: "Sebutkan bagian tubuh yang sakit." },
+    { s: "A", ar: "اِجْلِسْ هُنَا، وَاِنْتَظِرْ قَلِيلًا.", arti: "Duduklah di sini dan tunggu sebentar." },
+    { s: "K", pilihan: [{ ar: "حَسَنًا، شُكْرًا", arti: "Baik, terima kasih" }, { ar: "لَا", arti: "Tidak" }, { ar: "أَنَا طَالِبٌ", arti: "Saya pelajar" }], benar: 0, jelas: "Setujui dengan حَسَنًا." },
+    { s: "A", ar: "سَتَكُونُ بِخَيْرٍ.", arti: "Kamu akan baik-baik saja." },
+    { s: "K", pilihan: [{ ar: "إِنْ شَاءَ اللَّهُ", arti: "Insya Allah" }, { ar: "كَمِ السَّاعَةُ الْآنَ؟", arti: "Sekarang jam berapa?" }, { ar: "أَيْنَ الْمَطَارُ؟", arti: "Di mana bandara?" }], benar: 0, jelas: "Jawab dengan إِنْ شَاءَ اللَّهُ." }
+  ] },
+  { id: "d4", judul: "Di tempat umum", latar: "Kamu sedang mencari stasiun dan bertanya kepada orang di jalan.", baris: [
+    { s: "A", ar: "مَرْحَبًا، هَلْ تَحْتَاجُ مُسَاعَدَةً؟", arti: "Halo, butuh bantuan?" },
+    { s: "K", pilihan: [{ ar: "نَعَم، أَيْنَ الْمَحَطَّةُ؟", arti: "Ya, di mana stasiunnya?" }, { ar: "أَنَا جَائِعٌ", arti: "Saya lapar" }, { ar: "أَحْسَنْتَ", arti: "Kamu telah berbuat baik" }], benar: 0, jelas: "Tanyakan lokasi dengan أَيْنَ." },
+    { s: "A", ar: "الْمَحَطَّةُ أَمَامَ الْمَسْجِدِ.", arti: "Stasiunnya di depan masjid." },
+    { s: "K", pilihan: [{ ar: "شُكْرًا جَزِيلًا", arti: "Terima kasih banyak" }, { ar: "لَا بَأْسَ", arti: "Tidak apa-apa" }, { ar: "أَنَا فِي الْمَدْرَسَةِ", arti: "Saya di sekolah" }], benar: 0, jelas: "Ucapkan terima kasih banyak dengan شُكْرًا جَزِيلًا." },
+    { s: "A", ar: "هَلْ تُرِيدُ أَنْ تَرْكَبَ الْحَافِلَةَ؟", arti: "Kamu mau naik bus?" },
+    { s: "K", pilihan: [{ ar: "نَعَم، أُرِيدُ أَنْ أَرْكَبَ الْحَافِلَةَ", arti: "Ya, saya mau naik bus" }, { ar: "عِنْدِي سَبْعَةُ أَصْدِقَاءَ", arti: "Saya punya tujuh teman" }, { ar: "أَنَا مِنْ إِنْدُونَيسِيَا", arti: "Saya dari Indonesia" }], benar: 0, jelas: "Jawab ya lalu sebutkan kendaraannya dengan أُرِيدُ أَنْ." },
+    { s: "A", ar: "الْحَافِلَةُ هُنَاكَ، عَلَى الْيَسَارِ.", arti: "Busnya di sana, di kiri." },
+    { s: "K", pilihan: [{ ar: "بَارَكَ اللَّهُ فِيكَ", arti: "Semoga Allah memberkahimu" }, { ar: "أَيْنَ الْبَيْتُ؟", arti: "Di mana rumah?" }, { ar: "هَذَا كِتَابِي", arti: "Ini buku saya" }], benar: 0, jelas: "Balas dengan doa بَارَكَ اللَّهُ فِيكَ." },
+    { s: "A", ar: "عَفْوًا، إِلَى اللِّقَاءِ.", arti: "Sama-sama, sampai jumpa." },
+    { s: "K", pilihan: [{ ar: "إِلَى اللِّقَاءِ", arti: "Sampai jumpa" }, { ar: "أَنَا جَائِعٌ", arti: "Saya lapar" }, { ar: "نَعَم", arti: "Ya" }], benar: 0, jelas: "Tutup percakapan dengan إِلَى اللِّقَاءِ." }
+  ] }
+];
+function dialogListHtml() {
+  return `<div class="topbar"><button class="back" onclick="go('takallam')" aria-label="Kembali">←</button><h2>Takallam 2 · Percakapan</h2></div><div class="screen"><p class="muted">Percakapan dua arah memakai kosakata Takallam 1. Pilih jawaban yang tepat di setiap giliranmu.</p>${DIALOG.map(d => `<button class="card clickable" onclick="startDialog('${d.id}')"><h2>${d.judul}</h2><p class="muted" style="margin-top:4px;">${d.latar}</p></button>`).join("")}</div>`;
+}
+function startDialog(id) {
+  state.dialog = DIALOG.find(x => x.id === id);
+  state.dIdx = 0; state.dHist = []; state.dScore = 0; state.dDone = false;
+  go("dialog");
+  advanceA();
+}
+function advanceA() {
+  const d = state.dialog;
+  while (state.dIdx < d.baris.length && d.baris[state.dIdx].s === "A") {
+    const b = d.baris[state.dIdx];
+    state.dHist.push({ s: "A", ar: b.ar, arti: b.arti });
+    speak(b.ar);
+    state.dIdx++;
+  }
+  if (state.dIdx >= d.baris.length) { state.dDone = true; saveProgress(); }
+  render();
+}
+function pickDialog(i) {
+  const b = state.dialog.baris[state.dIdx];
+  const ok = i === b.benar;
+  state.dHist.push({ s: "K", ar: b.pilihan[i].ar, arti: b.pilihan[i].arti, koreksi: ok ? null : b.pilihan[b.benar].ar });
+  if (ok) { state.dScore++; state.progress.xp += 10; state.progress.dailyDone += 10; sfx(true); } else { sfx(false); }
+  saveProgress();
+  speak(b.pilihan[i].ar);
+  state.dIdx++;
+  advanceA();
+}
+screens.dialog = () => {
+  const d = state.dialog;
+  const cur = d.baris[state.dIdx];
+  const hist = state.dHist.map(h => `<div class="bubble ${h.s === "A" ? "left" : "right"}"><div class="arab lg">${h.ar}</div><p class="muted">${h.arti}</p>${h.koreksi ? `<p class="feedback no" style="margin-top:6px;">Jawaban yang benar: <span class="arab">${h.koreksi}</span></p>` : ""}</div>`).join("");
+  let action = "";
+  if (state.dDone) {
+    const total = d.baris.filter(x => x.s === "K").length;
+    action = `<div class="card soft"><h2>Percakapan selesai</h2><p>Benar ${state.dScore} dari ${total}.</p></div><button class="btn primary" onclick="go('units')">Kembali</button>`;
+  } else if (cur && cur.s === "K") {
+    action = `<p class="muted">Pilih jawabanmu:</p>` + cur.pilihan.map((o, i) => `<button class="btn choice" onclick="pickDialog(${i})"><span class="arab lg" style="font-size:22px;">${o.ar}</span><br><span class="muted">${o.arti}</span></button>`).join("");
+  }
+  return `<div class="topbar"><button class="back" onclick="go('units')" aria-label="Kembali">←</button><h2>${d.judul}</h2></div><div class="screen"><p class="muted">${d.latar}</p><div class="chat">${hist}</div><div class="push"></div>${action}</div>`;
+};
+
+const DIALOG_VISUAL = {
+  d1: { scene: "🛍️ 🏬", a: "🧑‍💼", bg: "#DDEFE4" },
+  d2: { scene: "🏫 📚", a: "👨‍🏫", bg: "#E6EEF9" },
+  d3: { scene: "🏥 🩺", a: "👩‍⚕️", bg: "#F9E6E6" },
+  d4: { scene: "🚉 🚌", a: "🧔", bg: "#FFF3D6" }
+};
+const USER_AV = "🙋";
+function dialogListHtml() {
+  return `<div class="topbar"><button class="back" onclick="go('takallam')" aria-label="Kembali">←</button><h2>Takallam 2 · Percakapan</h2></div><div class="screen"><p class="muted">Percakapan dua arah memakai kosakata Takallam 1. Pilih jawaban yang tepat di setiap giliranmu.</p>${DIALOG.map(d => { const v = DIALOG_VISUAL[d.id]; return `<button class="card clickable" style="background:${v.bg};" onclick="startDialog('${d.id}')"><div class="row"><span class="ikon" style="width:auto;font-size:38px;">${v.scene}</span><span class="grow"></span><span style="font-size:34px;">${v.a}</span></div><h2 style="margin-top:8px;">${d.judul}</h2><p class="muted" style="margin-top:4px;">${d.latar}</p></button>`; }).join("")}</div>`;
+}
+screens.dialog = () => {
+  const d = state.dialog;
+  const v = DIALOG_VISUAL[d.id];
+  const cur = d.baris[state.dIdx];
+  const hist = state.dHist.map(h => {
+    const left = h.s === "A";
+    const av = left ? `<span style="font-size:28px;">${v.a}</span>` : `<span style="font-size:28px;">${USER_AV}</span>`;
+    const body = `<div class="bubble ${left ? "left" : "right"}"><div class="arab lg">${h.ar}</div><p class="muted">${h.arti}</p>${h.koreksi ? `<p class="feedback no" style="margin-top:6px;">Jawaban yang benar: <span class="arab">${h.koreksi}</span></p>` : ""}</div>`;
+    return `<div class="row" style="align-items:flex-end;${left ? "" : "flex-direction:row-reverse;"}">${av}${body}</div>`;
+  }).join("");
+  let action = "";
+  if (state.dDone) {
+    const total = d.baris.filter(x => x.s === "K").length;
+    action = `<div class="card soft" style="text-align:center;"><div style="font-size:40px;">🎉</div><h2>Percakapan selesai</h2><p>Benar ${state.dScore} dari ${total}.</p></div><button class="btn primary" onclick="go('units')">Kembali</button>`;
+  } else if (cur && cur.s === "K") {
+    action = `<p class="muted">Pilih jawabanmu:</p>` + cur.pilihan.map((o, i) => `<button class="btn choice" onclick="pickDialog(${i})"><span class="arab lg" style="font-size:22px;">${o.ar}</span><br><span class="muted">${o.arti}</span></button>`).join("");
+  }
+  return `<div class="topbar"><button class="back" onclick="go('units')" aria-label="Kembali">←</button><h2>${d.judul}</h2></div><div class="screen"><div class="card" style="background:${v.bg};text-align:center;"><span class="ikon" style="width:auto;font-size:52px;">${v.scene}</span><p class="muted" style="margin-top:6px;">${d.latar}</p></div><div class="chat">${hist}</div><div class="push"></div>${action}</div>`;
+};
+
+screens.dialog = () => {
+  const d = state.dialog;
+  const v = DIALOG_VISUAL[d.id];
+  const cur = d.baris[state.dIdx];
+  const hist = state.dHist.map(h => {
+    const left = h.s === "A";
+    const av = `<div class="comic-av">${left ? v.a : USER_AV}</div>`;
+    const body = `<div class="comic-bubble ${left ? "left" : "right"}"><div class="arab lg">${h.ar}</div><p class="muted" style="margin-top:4px;">${h.arti}</p>${h.koreksi ? `<p style="margin-top:6px;font-weight:800;color:#B33A3A;">Jawaban yang benar: <span class="arab">${h.koreksi}</span></p>` : ""}</div>`;
+    return `<div class="row" style="align-items:flex-end;margin-bottom:14px;${left ? "" : "flex-direction:row-reverse;"}">${av}${body}</div>`;
+  }).join("");
+  let action = "";
+  if (state.dDone) {
+    const total = d.baris.filter(x => x.s === "K").length;
+    action = `<div class="comic-sfx">SELESAI!</div><div class="comic-panel" style="background-color:#FFFFFF;text-align:center;"><div style="font-size:40px;">🎉</div><h2>Percakapan selesai</h2><p>Benar ${state.dScore} dari ${total}.</p></div><button class="btn primary" onclick="go('units')">Kembali</button>`;
+  } else if (cur && cur.s === "K") {
+    action = `<p class="comic-cap">Pilih jawabanmu!</p>` + cur.pilihan.map((o, i) => `<button class="btn choice" onclick="pickDialog(${i})"><span class="arab lg" style="font-size:22px;">${o.ar}</span><br><span class="muted">${o.arti}</span></button>`).join("");
+  }
+  return `<div class="topbar"><button class="back" onclick="go('units')" aria-label="Kembali">←</button><h2>${d.judul}</h2></div><div class="screen"><div class="comic-panel" style="background-color:${v.bg};text-align:center;"><span class="ikon" style="width:auto;font-size:52px;">${v.scene}</span><div style="margin-top:10px;"><span class="comic-cap">${d.latar}</span></div></div><div style="padding:6px 2px;">${hist}</div><div class="push"></div>${action}</div>`;
+};
+
+const SCENES = {
+  d1: { shirt: "#3B82F6", hair: "#2B2B2B", bg: "<rect width='320' height='180' fill='#EDE6D6'/><rect width='320' height='110' fill='#E3D6BD'/><rect x='18' y='24' width='70' height='62' fill='#fff' stroke='#141414' stroke-width='3'/><rect x='232' y='24' width='70' height='62' fill='#fff' stroke='#141414' stroke-width='3'/><rect x='26' y='44' width='16' height='22' fill='#FF8A65'/><rect x='48' y='50' width='18' height='16' fill='#81C784'/><rect x='240' y='44' width='16' height='22' fill='#64B5F6'/><rect x='262' y='50' width='18' height='16' fill='#FFD54F'/><rect y='150' width='320' height='30' fill='#C9B79C'/><path d='M0 150H320' stroke='#141414' stroke-width='3'/>" },
+  d2: { shirt: "#8B5CF6", hair: "#444", bg: "<rect width='320' height='180' fill='#DDEBF7'/><rect x='40' y='16' width='240' height='80' fill='#2F4F3F' stroke='#141414' stroke-width='6'/><text x='160' y='68' font-family='Amiri, serif' font-size='40' text-anchor='middle' fill='#fff'>أ ب ت</text><rect y='150' width='320' height='30' fill='#E9D9B7'/>" },
+  d3: { shirt: "#FFFFFF", hair: "#6B3E26", bg: "<rect width='320' height='180' fill='#F4FAFF'/><rect y='140' width='320' height='40' fill='#CFE9F2'/><circle cx='40' cy='40' r='18' fill='#E53935' stroke='#141414' stroke-width='3'/><rect x='34' y='30' width='12' height='20' fill='#fff'/><rect x='30' y='34' width='20' height='12' fill='#fff'/><rect x='250' y='104' width='60' height='10' fill='#B0BEC5' stroke='#141414' stroke-width='2'/>" },
+  d4: { shirt: "#C98B3A", hair: "#222", bg: "<rect width='320' height='180' fill='#BFE3FF'/><rect x='10' y='40' width='60' height='100' fill='#B0BEC5' stroke='#141414' stroke-width='3'/><rect x='250' y='30' width='60' height='110' fill='#90A4AE' stroke='#141414' stroke-width='3'/><rect y='140' width='320' height='40' fill='#616161'/><path d='M0 160H320' stroke='#FFEB3B' stroke-width='3' stroke-dasharray='14 10'/>" }
+};
+function personSvg(x, shirt, hair, skin) {
+  return `<g transform="translate(${x},0)"><rect x="-30" y="98" width="10" height="38" rx="5" fill="${skin}" stroke="#141414" stroke-width="2.5"/><rect x="20" y="98" width="10" height="38" rx="5" fill="${skin}" stroke="#141414" stroke-width="2.5"/><rect x="-22" y="92" width="44" height="60" rx="14" fill="${shirt}" stroke="#141414" stroke-width="3"/><rect x="-15" y="148" width="12" height="26" fill="#2B2B2B" stroke="#141414" stroke-width="2"/><rect x="3" y="148" width="12" height="26" fill="#2B2B2B" stroke="#141414" stroke-width="2"/><circle cx="0" cy="66" r="24" fill="${skin}" stroke="#141414" stroke-width="3"/><path d="M-25 64 Q-26 38 0 40 Q26 38 25 64 Q18 50 0 52 Q-18 50 -25 64Z" fill="${hair}" stroke="#141414" stroke-width="2.5"/><circle cx="-8" cy="68" r="3" fill="#141414"/><circle cx="8" cy="68" r="3" fill="#141414"/><path d="M-6 78 Q0 84 6 78" fill="none" stroke="#141414" stroke-width="2.5" stroke-linecap="round"/></g>`;
+}
+function sceneSvg(id) {
+  const s = SCENES[id];
+  return `<svg viewBox="0 0 320 180" style="width:100%;display:block;border:3px solid #141414;border-radius:8px;">${s.bg}${personSvg(110, s.shirt, s.hair, "#E8B88A")}${personSvg(210, "#1E7A4C", "#141414", "#F5C7A1")}</svg>`;
+}
+screens.dialog = () => {
+  const d = state.dialog;
+  const v = DIALOG_VISUAL[d.id];
+  const cur = d.baris[state.dIdx];
+  const hist = state.dHist.map(h => {
+    const left = h.s === "A";
+    const av = `<div class="comic-av">${left ? v.a : USER_AV}</div>`;
+    const body = `<div class="comic-bubble ${left ? "left" : "right"}"><div class="arab lg">${h.ar}</div><p class="muted" style="margin-top:4px;">${h.arti}</p>${h.koreksi ? `<p style="margin-top:6px;font-weight:800;color:#B33A3A;">Jawaban yang benar: <span class="arab">${h.koreksi}</span></p>` : ""}</div>`;
+    return `<div class="row" style="align-items:flex-end;margin-bottom:14px;${left ? "" : "flex-direction:row-reverse;"}">${av}${body}</div>`;
+  }).join("");
+  let action = "";
+  if (state.dDone) {
+    const total = d.baris.filter(x => x.s === "K").length;
+    action = `<div class="comic-sfx">SELESAI!</div><div class="comic-panel" style="background-color:#FFFFFF;text-align:center;"><div style="font-size:40px;">🎉</div><h2>Percakapan selesai</h2><p>Benar ${state.dScore} dari ${total}.</p></div><button class="btn primary" onclick="go('units')">Kembali</button>`;
+  } else if (cur && cur.s === "K") {
+    action = `<p class="comic-cap">Pilih jawabanmu!</p>` + cur.pilihan.map((o, i) => `<button class="btn choice" onclick="pickDialog(${i})"><span class="arab lg" style="font-size:22px;">${o.ar}</span><br><span class="muted">${o.arti}</span></button>`).join("");
+  }
+  return `<div class="topbar"><button class="back" onclick="go('units')" aria-label="Kembali">←</button><h2>${d.judul}</h2></div><div class="screen"><div class="comic-panel" style="padding:10px;">${sceneSvg(d.id)}<div style="margin-top:10px;text-align:center;"><span class="comic-cap">${d.latar}</span></div></div><div style="padding:6px 2px;">${hist}</div><div class="push"></div>${action}</div>`;
+};
+
+function personSvg(x, shirt, hair, skin, mood) {
+  const mouth = mood === "happy" ? "M-6 78 Q0 88 6 78" : mood === "sad" ? "M-6 83 Q0 74 6 83" : "M-6 78 Q0 84 6 78";
+  return `<g transform="translate(${x},0)"><rect x="-30" y="98" width="10" height="38" rx="5" fill="${skin}" stroke="#141414" stroke-width="2.5"/><rect x="20" y="98" width="10" height="38" rx="5" fill="${skin}" stroke="#141414" stroke-width="2.5"/><rect x="-22" y="92" width="44" height="60" rx="14" fill="${shirt}" stroke="#141414" stroke-width="3"/><rect x="-15" y="148" width="12" height="26" fill="#2B2B2B" stroke="#141414" stroke-width="2"/><rect x="3" y="148" width="12" height="26" fill="#2B2B2B" stroke="#141414" stroke-width="2"/><circle cx="0" cy="66" r="24" fill="${skin}" stroke="#141414" stroke-width="3"/><path d="M-25 64 Q-26 38 0 40 Q26 38 25 64 Q18 50 0 52 Q-18 50 -25 64Z" fill="${hair}" stroke="#141414" stroke-width="2.5"/><circle cx="-8" cy="68" r="3" fill="#141414"/><circle cx="8" cy="68" r="3" fill="#141414"/><path d="${mouth}" fill="none" stroke="#141414" stroke-width="2.5" stroke-linecap="round"/></g>`;
+}
+function sceneSvg(id, mood) {
+  const s = SCENES[id];
+  return `<svg viewBox="0 0 320 180" style="width:100%;display:block;border:3px solid #141414;border-radius:8px;">${s.bg}${personSvg(110, s.shirt, s.hair, "#E8B88A", "idle")}${personSvg(210, "#1E7A4C", "#141414", "#F5C7A1", mood || "idle")}</svg>`;
+}
+function chapterUnlocked(i) {
+  if (i === 0) return true;
+  const prev = DIALOG[i - 1];
+  return !!(state.progress.stars && state.progress.stars[prev.id]);
+}
+function dialogListHtml() {
+  const stars = state.progress.stars || {};
+  return `<div class="topbar"><button class="back" onclick="go('takallam')" aria-label="Kembali">←</button><h2>Takallam 2 · Cerita</h2></div><div class="screen"><p class="muted">Selesaikan bab demi bab. Dapatkan bintang dengan jawaban yang benar, dan buka bab berikutnya.</p>${DIALOG.map((d, i) => { const v = DIALOG_VISUAL[d.id]; const ok = chapterUnlocked(i); const st = stars[d.id] || 0; return `<button class="card clickable" style="background:${ok ? v.bg : "#EEE"};opacity:${ok ? 1 : 0.6};" ${ok ? `onclick="startDialog('${d.id}')"` : "disabled"}><div class="row"><span class="comic-cap">Bab ${i + 1}</span><span class="grow"></span><span style="font-size:20px;letter-spacing:2px;">${ok ? "★".repeat(st) + "☆".repeat(3 - st) : "🔒"}</span></div><h2 style="margin-top:8px;">${d.judul}</h2><p class="muted" style="margin-top:4px;">${d.latar}</p></button>`; }).join("")}</div>`;
+}
+function startDialog(id) {
+  state.dialog = DIALOG.find(x => x.id === id);
+  state.dIdx = 0; state.dHist = []; state.dScore = 0; state.dDone = false; state.dFail = false; state.dLives = 3; state.dMood = "idle"; state.dStars = 0;
+  go("dialog");
+  advanceA();
+}
+function finishDialog() {
+  const d = state.dialog;
+  const total = d.baris.filter(x => x.s === "K").length;
+  const pct = total ? state.dScore / total : 0;
+  const stars = pct >= 0.9 ? 3 : pct >= 0.6 ? 2 : 1;
+  state.progress.stars = state.progress.stars || {};
+  if ((state.progress.stars[d.id] || 0) < stars) state.progress.stars[d.id] = stars;
+  state.dStars = stars;
+  state.dDone = true;
+  saveProgress();
+}
+function advanceA() {
+  const d = state.dialog;
+  while (state.dIdx < d.baris.length && d.baris[state.dIdx].s === "A") {
+    const b = d.baris[state.dIdx];
+    state.dHist.push({ s: "A", ar: b.ar, arti: b.arti });
+    speak(b.ar);
+    state.dIdx++;
+  }
+  if (state.dIdx >= d.baris.length) finishDialog();
+  render();
+}
+function pickDialog(i) {
+  const b = state.dialog.baris[state.dIdx];
+  const ok = i === b.benar;
+  state.dHist.push({ s: "K", ar: b.pilihan[i].ar, arti: b.pilihan[i].arti, koreksi: ok ? null : b.pilihan[b.benar].ar });
+  if (ok) { state.dScore++; state.progress.xp += 10; state.progress.dailyDone += 10; state.dMood = "happy"; sfx(true); }
+  else { state.dLives--; state.dMood = "sad"; sfx(false); }
+  saveProgress();
+  speak(b.pilihan[i].ar);
+  state.dIdx++;
+  if (!ok && state.dLives <= 0) { state.dFail = true; state.dDone = true; state.dIdx = state.dialog.baris.length; render(); return; }
+  advanceA();
+}
+screens.dialog = () => {
+  const d = state.dialog;
+  const v = DIALOG_VISUAL[d.id];
+  const cur = d.baris[state.dIdx];
+  const hearts = "❤️".repeat(Math.max(0, state.dLives)) + "🤍".repeat(Math.max(0, 3 - state.dLives));
+  const hist = state.dHist.map(h => {
+    const left = h.s === "A";
+    const av = `<div class="comic-av">${left ? v.a : USER_AV}</div>`;
+    const body = `<div class="comic-bubble ${left ? "left" : "right"}"><div class="arab lg">${h.ar}</div><p class="muted" style="margin-top:4px;">${h.arti}</p>${h.koreksi ? `<p style="margin-top:6px;font-weight:800;color:#B33A3A;">Jawaban yang benar: <span class="arab">${h.koreksi}</span></p>` : ""}</div>`;
+    return `<div class="row" style="align-items:flex-end;margin-bottom:14px;${left ? "" : "flex-direction:row-reverse;"}">${av}${body}</div>`;
+  }).join("");
+  let action = "";
+  if (state.dDone && state.dFail) {
+    action = `<div class="comic-sfx">GAGAL!</div><div class="comic-panel" style="background-color:#FFFFFF;text-align:center;"><h2>Nyawamu habis</h2><p>Jangan menyerah, ulangi bab ini.</p></div><button class="btn primary" onclick="startDialog('${d.id}')">Coba lagi</button><button class="btn" onclick="go('units')">Kembali ke daftar bab</button>`;
+  } else if (state.dDone) {
+    const total = d.baris.filter(x => x.s === "K").length;
+    const next = DIALOG[DIALOG.findIndex(x => x.id === d.id) + 1];
+    action = `<div class="comic-sfx">SELESAI!</div><div class="comic-panel" style="background-color:#FFFFFF;text-align:center;"><div style="font-size:34px;letter-spacing:4px;">${"★".repeat(state.dStars)}${"☆".repeat(3 - state.dStars)}</div><p>Benar ${state.dScore} dari ${total}.</p></div>` + (next ? `<button class="btn primary" onclick="startDialog('${next.id}')">Bab berikutnya</button>` : "") + `<button class="btn" onclick="go('units')">Kembali ke daftar bab</button>`;
+  } else if (cur && cur.s === "K") {
+    action = `<p class="comic-cap">Pilih jawabanmu!</p>` + cur.pilihan.map((o, i) => `<button class="btn choice" onclick="pickDialog(${i})"><span class="arab lg" style="font-size:22px;">${o.ar}</span><br><span class="muted">${o.arti}</span></button>`).join("");
+  }
+  return `<div class="topbar"><button class="back" onclick="go('units')" aria-label="Kembali">←</button><h2 style="flex:1;">${d.judul}</h2><span class="pill">${hearts}</span></div><div class="screen"><div class="comic-panel" style="padding:10px;">${sceneSvg(d.id, state.dMood)}<div style="margin-top:10px;text-align:center;"><span class="comic-cap">${d.latar}</span></div></div><div style="padding:6px 2px;">${hist}</div><div class="push"></div>${action}</div>`;
+};
+
+screens.dialog = () => {
+  const d = state.dialog;
+  const v = DIALOG_VISUAL[d.id];
+  const cur = d.baris[state.dIdx];
+  const lastA = [...state.dHist].reverse().find(h => h.s === "A");
+  const lastK = [...state.dHist].reverse().find(h => h.s === "K");
+  const hearts = "❤️".repeat(Math.max(0, state.dLives)) + "🤍".repeat(Math.max(0, 3 - state.dLives));
+  const hist = state.dHist.map(h => `<div class="row" style="align-items:flex-end;margin-bottom:10px;${h.s === "A" ? "" : "flex-direction:row-reverse;"}"><div class="comic-av">${h.s === "A" ? v.a : USER_AV}</div><div class="comic-bubble ${h.s === "A" ? "left" : "right"}"><div class="arab">${h.ar}</div><p class="muted">${h.arti}</p>${h.koreksi ? `<p style="margin-top:4px;font-weight:800;color:#B33A3A;">Yang benar: <span class="arab">${h.koreksi}</span></p>` : ""}</div></div>`).join("");
+  const bubbleA = lastA ? `<div class="vn-b vn-l"><div class="arab">${lastA.ar}</div><small>${lastA.arti}</small></div>` : "";
+  const bubbleK = lastK ? `<div class="vn-b vn-r"><div class="arab">${lastK.ar}</div><small>${lastK.arti}</small>${lastK.koreksi ? `<small style="color:#B33A3A;">Yang benar: <span class="arab">${lastK.koreksi}</span></small>` : ""}</div>` : "";
+  let action = "";
+  if (state.dDone && state.dFail) {
+    action = `<div class="comic-sfx">GAGAL!</div><div class="vn-narr">Nyawamu habis. Jangan menyerah, ulangi bab ini.</div><button class="btn primary" onclick="startDialog('${d.id}')">Coba lagi</button><button class="btn" onclick="go('units')">Kembali ke daftar bab</button>`;
+  } else if (state.dDone) {
+    const total = d.baris.filter(x => x.s === "K").length;
+    const next = DIALOG[DIALOG.findIndex(x => x.id === d.id) + 1];
+    action = `<div class="comic-sfx">SELESAI!</div><div class="vn-narr"><div style="font-size:30px;letter-spacing:4px;">${"★".repeat(state.dStars)}${"☆".repeat(3 - state.dStars)}</div>Benar ${state.dScore} dari ${total}.</div>` + (next ? `<button class="btn primary" onclick="startDialog('${next.id}')">Bab berikutnya</button>` : "") + `<button class="btn" onclick="go('units')">Kembali ke daftar bab</button>`;
+  } else if (cur && cur.s === "K") {
+    const ord = cur.pilihan.map((_, i) => i).sort(() => Math.random() - 0.5);
+    state.dOrder = ord;
+    action = ord.map((oi, k) => { const o = cur.pilihan[oi]; return `<button class="btn choice vn-choice" onclick="pickDialog(${k})"><span class="arab" style="font-size:22px;">${o.ar}</span></button>`; }).join("");
+  }
+  return `<div class="topbar"><button class="back" onclick="go('units')" aria-label="Kembali">←</button><h2 style="flex:1;">${d.judul}</h2><span class="pill">${hearts}</span></div><div class="screen" style="padding-top:12px;"><div class="comic-panel" style="padding:6px;"><div class="vn-stage">${sceneSvg(d.id, state.dMood)}${bubbleA}${bubbleK}</div></div><div class="vn-narr">${d.latar}</div>${action}<details style="margin-top:6px;"><summary class="muted">Lihat riwayat percakapan</summary><div style="padding:8px 2px;">${hist}</div></details></div>`;
+};
+
+const DIALOG_V2 = (() => {
+  const A = (ar, arti) => ({ s: "A", ar, arti });
+  const K = (opts, benar, jelas) => ({ s: "K", pilihan: opts.map(o => ({ ar: o[0], arti: o[1] })), benar, jelas });
+  return [
+    { id: "d1", judul: "Di mall", latar: "Kamu sedang belanja di mall dan berbicara dengan penjual.", baris: [
+      A("مَرْحَبًا بِكَ فِي الْمَرْكَزِ الْتِّجَارِيِّ!", "Selamat datang di mall!"),
+      K([["مَرْحَبًا، كَيْفَ حَالُكَ؟", "Halo, apa kabar?"], ["شُكْرًا", "Terima kasih"], ["لَا", "Tidak"]], [0, 1], "Membalas sapaan bisa dengan kabar atau ucapan terima kasih."),
+      A("هَلْ تَبْحَثُ عَنْ شَيْءٍ؟", "Apakah kamu mencari sesuatu?"),
+      K([["أَنَا أَبْحَثُ عَنْ حَقِيبَةٍ", "Saya mencari tas"], ["أَنَا أُرِيدُ قَمِيصًا", "Saya mau kemeja"], ["أَنَا فِي الْمَدْرَسَةِ", "Saya di sekolah"]], [0, 1], "Sebutkan barang yang kamu cari."),
+      A("هَذَا قَمِيصٌ جَمِيلٌ جِدًّا.", "Ini kemeja yang sangat bagus."),
+      K([["شُكْرًا، كَمِ الثَّمَنُ؟", "Terima kasih, berapa harganya?"], ["مَا أَجْمَلَ هَذَا!", "Betapa indahnya ini!"], ["أَنَا جَائِعٌ", "Saya lapar"]], [0, 1], "Menanyakan harga dan memuji barang sama-sama wajar."),
+      A("الثَّمَنُ مُنَاسِبٌ.", "Harganya pas."),
+      K([["نَعَم، سَأَشْتَرِيهِ", "Ya, saya akan membelinya"], ["لَا، شُكْرًا", "Tidak, terima kasih"], ["مَعَ السَّلَامَةِ", "Selamat tinggal"]], [0, 1], "Jawab mau atau tidak, lalu tetap sopan."),
+      A("تَفَضَّلْ، هَذَا الْإِيصَالُ.", "Silakan, ini struknya."),
+      K([["شُكْرًا جَزِيلًا", "Terima kasih banyak"], ["أَيْنَ الْحَمَّامُ؟", "Di mana toilet?"], ["عِنْدِي خَمْسَةُ أَقْلَامٍ", "Saya punya lima pulpen"]], [0, 1], "Ucapkan terima kasih, atau tanyakan toilet."),
+      A("إِلَى اللِّقَاءِ!", "Sampai jumpa!"),
+      K([["إِلَى اللِّقَاءِ", "Sampai jumpa"], ["مَعَ السَّلَامَةِ", "Selamat tinggal"], ["أَنَا جَائِعٌ", "Saya lapar"]], [0, 1], "Pamit dengan salah satu ungkapan perpisahan.")
+    ] },
+    { id: "d2", judul: "Di sekolah", latar: "Hari pertama kamu di sekolah baru, dan kamu bertemu guru.", baris: [
+      A("أَهْلًا بِكَ فِي الْمَدْرَسَةِ! مَا اسْمُكَ؟", "Selamat datang di sekolah! Siapa namamu?"),
+      K([["اِسْمِي أَحْمَدُ", "Nama saya Ahmad"], ["أَنَا مِنْ إِنْدُونَيسِيَا", "Saya dari Indonesia"], ["عِنْدِي خَمْسَةُ كُتُبٍ", "Saya punya lima buku"]], [0, 1], "Perkenalkan nama atau asalmu."),
+      A("هَلْ أَنْتَ جَدِيدٌ هُنَا؟", "Apakah kamu baru di sini?"),
+      K([["نَعَم، أَنَا جَدِيدٌ هُنَا", "Ya, saya baru di sini"], ["لَا، أَنَا قَدِيمٌ", "Tidak, saya sudah lama"], ["أَنَا جَائِعٌ", "Saya lapar"]], [0, 1], "Jawab baru atau sudah lama di sekolah ini."),
+      A("تَعَالَ مَعِي إِلَى الْفَصْلِ.", "Ikut saya ke kelas."),
+      K([["حَسَنًا، شُكْرًا", "Baik, terima kasih"], ["حَسَنًا", "Baik"], ["أَنَا فِي الْمَكْتَبَةِ", "Saya di perpustakaan"]], [0, 1], "Setujui ajakan guru dengan sopan."),
+      A("هَذِهِ زَمِيلَتُكَ فَاطِمَةُ.", "Ini teman sekelasmu, Fatimah."),
+      K([["أَهْلًا وَسَهْلًا", "Senang bertemu denganmu"], ["مَرْحَبًا", "Halo"], ["لَا بَأْسَ", "Tidak apa-apa"]], [0, 1], "Sapa teman baru dengan ramah."),
+      A("هَلْ تُحِبُّ الدِّرَاسَةَ فِي هَذِهِ الْمَدْرَسَةِ؟", "Apakah kamu suka belajar di sekolah ini?"),
+      K([["نَعَم، أُحِبُّ الدِّرَاسَةَ هُنَا", "Ya, saya suka belajar di sini"], ["أُحِبُّ الدِّرَاسَةَ قَلِيلًا", "Saya agak suka belajar"], ["أَنَا مُتْعَبٌ", "Saya lelah"]], [0, 1], "Jawab jujur tentang perasaanmu."),
+      A("اُكْتُبْ هَذِهِ الْكَلِمَاتِ فِي دَفْتَرِكَ.", "Tulislah kata-kata ini di bukumu."),
+      K([["حَاضِرٌ، سَأَكْتُبُ", "Baik, saya akan menulis"], ["نَعَم، سَأَكْتُبُ الْآنَ", "Ya, saya akan menulis sekarang"], ["أَنَا جَائِعٌ", "Saya lapar"]], [0, 1], "Setujui perintah guru.")
+    ] },
+    { id: "d3", judul: "Di rumah sakit", latar: "Kamu datang ke rumah sakit karena tidak enak badan.", baris: [
+      A("مَرْحَبًا! أَنَا الدُّكْتُورَةُ سَارَةُ. مَا الْمُشْكِلَةُ؟", "Halo! Saya dokter Sarah. Apa masalahnya?"),
+      K([["عِنْدِي أَلَمٌ فِي رِجْلِي", "Kaki saya sakit"], ["أَنَا مُتْعَبٌ مُنْذُ أَمْسِ", "Saya lelah sejak kemarin"], ["أَنَا سَعِيدٌ", "Saya senang"]], [0, 1], "Jelaskan keluhanmu."),
+      A("مُنْذُ مَتىَ تَشْعُرُ بِذَلِكَ؟", "Sejak kapan kamu merasakannya?"),
+      K([["مُنْذُ يَوْمَيْنِ", "Sejak dua hari"], ["مُنْذُ سَاعَةٍ", "Sejak satu jam"], ["هُنَاكَ", "Di sana"]], [0, 1], "Sebutkan sudah berapa lama kamu merasakannya."),
+      A("هَلْ تَأْكُلُ جَيِّدًا وَتَشْرَبُ مَاءً كَثِيرًا؟", "Apakah kamu makan dengan baik dan minum banyak air?"),
+      K([["نَعَم، أَشْرَبُ مَاءً كَثِيرًا", "Ya, saya minum banyak air"], ["لَا، قَلِيلًا", "Tidak, sedikit saja"], ["أَنَا فِي الْمَكْتَبَةِ", "Saya di perpustakaan"]], [0, 1], "Jawab jujur tentang kebiasaanmu."),
+      A("خُذْ هَذَا الدَّوَاءَ، وَاشْرَبْ مَاءً.", "Minum obat ini, dan minumlah air."),
+      K([["شُكْرًا، سَأَفْعَلُ ذَلِكَ", "Terima kasih, saya akan melakukannya"], ["إِنْ شَاءَ اللَّهُ", "Insya Allah"], ["كَمِ السَّاعَةُ الْآنَ؟", "Sekarang jam berapa?"]], [0, 1], "Balas dengan terima kasih atau ucapan harapan."),
+      A("سَتَكُونُ بِخَيْرٍ قَرِيبًا.", "Kamu akan segera baik-baik saja."),
+      K([["بَارَكَ اللَّهُ فِيكَ", "Semoga Allah memberkahimu"], ["شُكْرًا جَزِيلًا", "Terima kasih banyak"], ["أَيْنَ الْمَطَارُ؟", "Di mana bandara?"]], [0, 1], "Balas dengan doa atau ucapan terima kasih.")
+    ] },
+    { id: "d4", judul: "Di tempat umum", latar: "Kamu sedang mencari arah di kota dan bertanya kepada orang di jalan.", baris: [
+      A("مَرْحَبًا، هَلْ تَبْحَثُ عَنْ شَيْءٍ؟", "Halo, kamu sedang mencari sesuatu?"),
+      K([["نَعَم، أَبْحَثُ عَنِ الْمَحَطَّةِ", "Ya, saya mencari stasiun"], ["أَيْنَ الْمَسْجِدُ؟", "Di mana masjid?"], ["أَنَا جَائِعٌ", "Saya lapar"]], [0, 1], "Tanyakan tempat yang kamu cari."),
+      A("الْمَسْجِدُ عَلَى الْيَمِينِ، وَالْمَحَطَّةُ أَمَامَ الْمَسْجِدِ.", "Masjid di kanan, dan stasiun di depan masjid."),
+      K([["شُكْرًا جَزِيلًا", "Terima kasih banyak"], ["بَارَكَ اللَّهُ فِيكَ", "Semoga Allah memberkahimu"], ["أَنَا فِي الْمَدْرَسَةِ", "Saya di sekolah"]], [0, 1], "Ucapkan terima kasih dengan ramah."),
+      A("هَلْ تُرِيدُ أَنْ تَرْكَبَ الْحَافِلَةَ أَوِ التَّاكْسِي؟", "Kamu mau naik bus atau taksi?"),
+      K([["أُرِيدُ أَنْ أَرْكَبَ الْحَافِلَةَ", "Saya mau naik bus"], ["أُرِيدُ أَنْ أَمْشِي", "Saya mau berjalan kaki"], ["عِنْدِي سَبْعَةُ أَصْدِقَاءَ", "Saya punya tujuh teman"]], [0, 1], "Pilih kendaraan atau cara pergi yang kamu mau."),
+      A("الْحَافِلَةُ تَصِلُ بَعْدَ عَشْرِ دَقَائِقَ.", "Bus tiba dalam sepuluh menit."),
+      K([["إِنْ شَاءَ اللَّهُ، سَأَنْتَظِرُ", "Insya Allah, saya akan menunggu"], ["سَأَنْتَظِرُ هُنَا", "Saya akan menunggu di sini"], ["كَمِ السَّاعَةُ الْآنَ؟", "Sekarang jam berapa?"]], [0, 1], "Balas dengan rencana menunggu."),
+      A("إِلَى اللِّقَاءِ، وَتَمَتَّعْ بِيَوْمِكَ!", "Sampai jumpa, semoga harimu menyenangkan!"),
+      K([["وَأَنْتَ أَيْضًا، إِلَى اللِّقَاءِ", "Kamu juga, sampai jumpa"], ["شُكْرًا", "Terima kasih"], ["أَنَا جَائِعٌ", "Saya lapar"]], [0, 1], "Tutup percakapan dengan salam perpisahan.")
+    ] }
+  ];
+})();
+DIALOG.splice(0, DIALOG.length, ...DIALOG_V2);
+function pickDialog(i) {
+  const cur0 = state.dialog.baris[state.dIdx];
+  if (state.dOrder && state.dOrder.length === cur0.pilihan.length) i = state.dOrder[i];
+  const b = state.dialog.baris[state.dIdx];
+  const good = Array.isArray(b.benar) ? b.benar : [b.benar];
+  const ok = good.includes(i);
+  const fix = good.map(j => b.pilihan[j].ar).join("  /  ");
+  state.dHist.push({ s: "K", ar: b.pilihan[i].ar, arti: b.pilihan[i].arti, koreksi: ok ? null : fix });
+  if (ok) { state.dScore++; state.progress.xp += 10; state.progress.dailyDone += 10; state.dMood = "happy"; sfx(true); }
+  else { state.dLives--; state.dMood = "sad"; sfx(false); }
+  saveProgress();
+  speak(b.pilihan[i].ar);
+  state.dIdx++;
+  if (!ok && state.dLives <= 0) { state.dFail = true; state.dDone = true; state.dIdx = state.dialog.baris.length; render(); return; }
+  advanceA();
+}
+
+const DIALOG_V3 = (() => {
+  const A = (ar) => ({ s: "A", ar, arti: "" });
+  const K = (opts, benar, jelas) => ({ s: "K", pilihan: opts.map(o => ({ ar: o, arti: "" })), benar, jelas });
+  return [
+    { id: "d1", judul: "Di mall", latar: "Kamu sedang belanja di mall dan berbicara dengan penjual.", baris: [
+      A("مَرْحَبًا بِكَ فِي الْمَرْكَزِ التِّجَارِيِّ!"),
+      K(["مَرْحَبًا، كَيْفَ حَالُكَ؟", "شُكْرًا", "لَا"], [0, 1], "Balas sapaan dengan kabar atau terima kasih."),
+      A("هَلْ تَبْحَثُ عَنْ شَيْءٍ مُعَيَّنٍ؟"),
+      K(["أَنَا أَبْحَثُ عَنْ حَقِيبَةٍ", "أَنَا أُرِيدُ قَمِيصًا", "أَنَا فِي الْمَدْرَسَةِ"], [0, 1], "Sebutkan barang yang kamu cari."),
+      A("عِنْدَنَا حَقَائِبُ جَمِيلَةٌ مِنْ جِلْدٍ."),
+      K(["مَا أَجْمَلَ هَذَا!", "أَرِينِي هَذِهِ الْحَقِيبَةَ مِنْ فَضْلِكَ", "أَنَا جَائِعٌ"], [0, 1], "Pujian dan permintaan melihat barang sama-sama wajar."),
+      A("تَفَضَّلْ، هَذِهِ الْحَقِيبَةُ بِسِعْرٍ مُنَاسِبٍ."),
+      K(["كَمِ الثَّمَنُ؟", "هَلْ عِنْدَكَ لَوْنٌ آخَرُ؟", "أَنَا جَائِعٌ"], [0, 1], "Tanyakan harga atau warna lain."),
+      A("عِنْدِي لَوْنٌ أَسْوَدُ وَلَوْنٌ بُنِّيٌّ."),
+      K(["أُرِيدُ اللَّوْنَ الْأَسْوَدَ", "اللَّوْنُ الْبُنِّيُّ جَمِيلٌ", "عِنْدِي خَمْسَةُ أَقْلَامٍ"], [0, 1], "Pilih warna yang kamu suka."),
+      A("اِخْتَرْ! هَلْ تَدْفَعُ نَقْدًا أَمْ بِالْبِطَاقَةِ؟"),
+      K(["أَدْفَعُ نَقْدًا", "أَدْفَعُ بِالْبِطَاقَةِ", "أَنَا مِنْ إِنْدُونِيسِيَا"], [0, 1], "Jawab cara pembayaranmu."),
+      A("حَسَنًا. هَذَا الْإِيصَالُ."),
+      K(["شُكْرًا جَزِيلًا", "أَيْنَ الْحَمَّامُ؟", "عِنْدِي سَبْعَةُ أَقْلَامٍ"], [0, 1], "Ucapkan terima kasih atau tanyakan toilet."),
+      A("الْحَمَّامُ هُنَاكَ، عَلَى الْيَمِينِ بَعْدَ الْمِصْعَدِ."),
+      K(["جَزَاكَ اللَّهُ خَيْرًا", "هَلِ الْمِصْعَدُ بَعِيدٌ؟", "أَنَا فِي الْمَكْتَبَةِ"], [0, 1], "Balas dengan ucapan terima kasih atau tanya jarak."),
+      A("لَا، الْمِصْعَدُ قَرِيبٌ مِنْكَ."),
+      K(["شُكْرًا لَكَ", "إِلَى اللِّقَاءِ", "أَنَا جَائِعٌ"], [0, 1], "Ucapkan terima kasih atau pamit."),
+      A("مَعَ السَّلَامَةِ!"),
+      K(["مَعَ السَّلَامَةِ", "إِلَى اللِّقَاءِ", "أَنَا جَائِعٌ"], [0, 1], "Pamit dengan ungkapan perpisahan.")
+    ] },
+    { id: "d2", judul: "Di sekolah", latar: "Hari pertama kamu di sekolah baru, dan kamu bertemu guru.", baris: [
+      A("أَهْلًا بِكَ فِي الْمَدْرَسَةِ الْجَدِيدَةِ! مَا اسْمُكَ؟"),
+      K(["اِسْمِي أَحْمَدُ", "أَنَا مِنْ إِنْدُونِيسِيَا", "عِنْدِي خَمْسَةُ كُتُبٍ"], [0, 1], "Perkenalkan nama atau asalmu."),
+      A("مِنْ أَيْنَ جِئْتَ؟"),
+      K(["جِئْتُ مِنْ مَكَاسَّارَ", "أَنَا جَائِعٌ", "مَعَ السَّلَامَةِ"], [0, 1], "Jawab asalmu."),
+      A("هَلْ أَنْتَ جَدِيدٌ هُنَا؟"),
+      K(["نَعَم، أَنَا جَدِيدٌ هُنَا", "لَا، أَنَا قَدِيمٌ", "أَنَا فِي الْمَكْتَبَةِ"], [0, 1], "Jawab baru atau sudah lama di sini."),
+      A("تَعَالَ مَعِي إِلَى الْفَصْلِ، وَاجْلِسْ بِجَانِبِ زَمِيلِكَ."),
+      K(["حَسَنًا، شُكْرًا", "أَيْنَ الْبَيْتُ؟", "أَنَا جَائِعٌ"], [0, 1], "Setujui ajakan guru."),
+      A("هَذَا زَمِيلُكَ عَلِيٌّ. مَرْحَبًا بِهِ."),
+      K(["مَرْحَبًا يَا عَلِيُّ", "أَهْلًا وَسَهْلًا", "أَنَا جَائِعٌ"], [0, 1], "Sapa teman barumu."),
+      A("هَلْ تُحِبُّ الدِّرَاسَةَ؟"),
+      K(["نَعَم، أُحِبُّ الدِّرَاسَةَ", "أُحِبُّ الدِّرَاسَةَ قَلِيلًا", "أَنَا مُتْعَبٌ"], [0, 1], "Jawab perasaanmu tentang belajar."),
+      A("اُكْتُبْ هَذِهِ الْكَلِمَاتِ فِي دَفْتَرِكَ."),
+      K(["حَاضِرٌ، سَأَكْتُبُ", "نَعَم، سَأَكْتُبُ الْآنَ", "أَنَا جَائِعٌ"], [0, 1], "Setujui perintah guru."),
+      A("هَلْ تَتَذَكَّرُ الْكَلِمَاتِ الَّتِي دَرَسْتَهَا؟"),
+      K(["نَعَم، أَتَذَكَّرُهَا", "نَعَم، أَتَذَكَّرُ بَعْضَهَا", "لَا، أَنَا فِي الْمَدْرَسَةِ"], [0, 1], "Jawab sesuai ingatanmu."),
+      A("حَسَنًا! مَا هِوَايَتُكَ؟"),
+      K(["هِوَايَتِي الْقِرَاءَةُ", "هِوَايَتِي كُرَةُ الْقَدَمِ", "عِنْدِي خَمْسَةُ أَقْلَامٍ"], [0, 1], "Sebutkan hobimu."),
+      A("جَمِيلٌ جِدًّا! إِلَى اللِّقَاءِ غَدًا."),
+      K(["إِلَى اللِّقَاءِ", "أَرَاكَ غَدًا", "أَنَا جَائِعٌ"], [0, 1], "Pamit dengan sopan.")
+    ] },
+    { id: "d3", judul: "Di rumah sakit", latar: "Kamu datang ke rumah sakit karena tidak enak badan.", baris: [
+      A("مَرْحَبًا! أَنَا الدُّكْتُورَةُ سَارَةُ. مَا الْمُشْكِلَةُ؟"),
+      K(["عِنْدِي أَلَمٌ فِي رِجْلِي", "أَنَا مُتْعَبٌ مُنْذُ أَمْسِ", "أَنَا سَعِيدٌ"], [0, 1], "Jelaskan keluhanmu."),
+      A("مُنْذُ مَتَى تَشْعُرُ بِذَلِكَ؟"),
+      K(["مُنْذُ يَوْمَيْنِ", "مُنْذُ سَاعَةٍ", "هُنَاكَ"], [0, 1], "Sebutkan sudah berapa lama."),
+      A("هَلْ عِنْدَكَ حُمًّى؟"),
+      K(["نَعَم، عِنْدِي حُمًّى قَلِيلَةٌ", "لَا، لَيْسَ عِنْدِي حُمًّى", "أَنَا فِي الْمَدْرَسَةِ"], [0, 1], "Jawab sesuai kondisimu."),
+      A("هَلْ تَأْكُلُ جَيِّدًا وَتَشْرَبُ مَاءً كَثِيرًا؟"),
+      K(["نَعَم، أَشْرَبُ مَاءً كَثِيرًا", "لَا، قَلِيلًا", "أَنَا فِي الْمَكْتَبَةِ"], [0, 1], "Jawab jujur tentang kebiasaanmu."),
+      A("خُذْ هَذَا الدَّوَاءَ بَعْدَ الْأَكْلِ."),
+      K(["شُكْرًا، سَأَفْعَلُ ذَلِكَ", "إِنْ شَاءَ اللَّهُ", "كَمِ السَّاعَةُ الْآنَ؟"], [0, 1], "Balas dengan terima kasih atau harapan."),
+      A("هَلْ تَحْتَاجُ إِلَى مُسَاعَدَةٍ أُخْرَى؟"),
+      K(["لَا، شُكْرًا لَكَ", "نَعَم، أُرِيدُ مَاءً", "أَنَا جَائِعٌ"], [0, 1], "Jawab apakah butuh bantuan lagi."),
+      A("اِجْلِسْ هُنَا وَاِنْتَظِرْ قَلِيلًا."),
+      K(["حَسَنًا، شُكْرًا", "أَنَا أَنْتَظِرُ هُنَا", "أَيْنَ الْمَطَارُ؟"], [0, 1], "Setujui dan ucapkan terima kasih."),
+      A("سَيَكُونُ كُلُّ شَيْءٍ بِخَيْرٍ."),
+      K(["بَارَكَ اللَّهُ فِيكِ", "إِنْ شَاءَ اللَّهُ", "أَنَا جَائِعٌ"], [0, 1], "Balas dengan doa."),
+      A("هَلْ تُرِيدُ أَنْ أَتَّصِلَ بِعَائِلَتِكَ؟"),
+      K(["نَعَم، أُرِيدُ أَنْ تَتَّصِلَ بِأَبِي", "لَا، شُكْرًا", "عِنْدِي خَمْسَةُ أَقْلَامٍ"], [0, 1], "Jawab apakah mau dihubungi keluarga."),
+      A("حَسَنًا، سَنَتَّصِلُ بِهِ الْآنَ."),
+      K(["شُكْرًا جَزِيلًا", "أَيْنَ الْبَيْتُ؟", "أَنَا سَعِيدٌ"], [0, 1], "Ucapkan terima kasih.")
+    ] },
+    { id: "d4", judul: "Di tempat umum", latar: "Kamu sedang mencari arah di kota dan bertanya kepada orang di jalan.", baris: [
+      A("مَرْحَبًا، هَلْ تَبْحَثُ عَنْ شَيْءٍ؟"),
+      K(["نَعَم، أَبْحَثُ عَنِ الْمَحَطَّةِ", "أَيْنَ الْمَسْجِدُ؟", "أَنَا جَائِعٌ"], [0, 1], "Tanyakan tempat yang kamu cari."),
+      A("هَلْ تُرِيدُ أَنْ تَمْشِيَ أَمْ تَرْكَبَ؟"),
+      K(["أُرِيدُ أَنْ أَمْشِيَ", "أُرِيدُ أَنْ أَرْكَبَ الْحَافِلَةَ", "عِنْدِي سَبْعَةُ أَصْدِقَاءَ"], [0, 1], "Pilih cara pergimu."),
+      A("الْمَسْجِدُ عَلَى الْيَمِينِ، وَالْمَحَطَّةُ أَمَامَ الْمَسْجِدِ."),
+      K(["شُكْرًا جَزِيلًا", "بَارَكَ اللَّهُ فِيكَ", "أَنَا فِي الْمَدْرَسَةِ"], [0, 1], "Ucapkan terima kasih."),
+      A("هَلْ تَحْتَاجُ خَرِيطَةً؟"),
+      K(["نَعَم، أُرِيدُ خَرِيطَةً", "لَا، شُكْرًا", "كَمِ السَّاعَةُ الْآنَ؟"], [0, 1], "Jawab apakah butuh peta."),
+      A("هَذِهِ الْخَرِيطَةُ. الْحَافِلَةُ تَصِلُ بَعْدَ عَشْرِ دَقَائِقَ."),
+      K(["إِنْ شَاءَ اللَّهُ، سَأَنْتَظِرُ", "سَأَنْتَظِرُ هُنَا", "أَنَا جَائِعٌ"], [0, 1], "Balas dengan rencana menunggu."),
+      A("هَلْ تَعْرِفُ كَيْفَ تَقْرَأُ الْخَرِيطَةَ؟"),
+      K(["نَعَم، أَعْرِفُ قَلِيلًا", "لَا، أَحْتَاجُ مُسَاعَدَةً", "أَنَا مُتْعَبٌ"], [0, 1], "Jawab sesuai kemampuanmu."),
+      A("لَا تَقْلَقْ، سَأُسَاعِدُكَ. الشَّارِعُ هُنَا مُزْدَحِمٌ."),
+      K(["شُكْرًا لَكَ، أَنْتَ لَطِيفٌ", "أَيْنَ الْبَيْتُ؟", "عِنْدِي خَمْسَةُ أَقْلَامٍ"], [0, 1], "Ucapkan terima kasih."),
+      A("الْحَافِلَةُ وَصَلَتْ! اِرْكَبْ بِسُرْعَةٍ."),
+      K(["حَاضِرٌ، شُكْرًا", "أَنَا أَرْكَبُ الْآنَ", "لَا أَدْخُلُ الْحَافِلَةَ"], [0, 1], "Setujui dan naik bus."),
+      A("هَلْ وَصَلْتَ إِلَى الْمَحَطَّةِ؟"),
+      K(["نَعَم، وَصَلْتُ", "لَا، لَمْ أَصِلْ بَعْدُ", "أَنَا جَائِعٌ"], [0, 1], "Jawab sudah sampai atau belum."),
+      A("مَعَ السَّلَامَةِ! إِلَى اللِّقَاءِ."),
+      K(["إِلَى اللِّقَاءِ", "مَعَ السَّلَامَةِ", "أَنَا فِي الْمَكْتَبَةِ"], [0, 1], "Pamit dengan sopan.")
+    ] }
+  ];
+})();
+DIALOG.splice(0, DIALOG.length, ...DIALOG_V3);
+
+const UNIT_ORDER = ["u1", "u12", "u5", "u6", "u2", "u8", "u14", "u4", "u3", "u7", "u10", "u13", "u11", "u17", "u15", "u16"];
+UNITS.sort((a, b) => {
+  const ia = UNIT_ORDER.indexOf(a.id), ib = UNIT_ORDER.indexOf(b.id);
+  return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+});
+
+const SCENE_IMG = { d1: "scene_mall.jpg", d2: "scene_sekolah.jpg", d3: "scene_rs.jpg", d4: "scene_jalan.jpg" };
+function sceneSvg(id, mood) {
+  const em = mood === "happy" ? "😊" : mood === "sad" ? "😢" : "";
+  return `<svg viewBox="0 0 1152 864" style="width:100%;display:block;border:3px solid #141414;border-radius:8px;"><image href="${SCENE_IMG[id]}" x="0" y="0" width="1152" height="864" preserveAspectRatio="xMidYMid slice"/>${em ? `<text x="1060" y="120" font-size="110" text-anchor="middle">${em}</text>` : ""}</svg>`;
+}
+
+// ===== AKSI =====
+function finishOnboard() { state.progress.onboarded = true; saveProgress(); go("levels"); }
+function chooseLevel(id) { state.progress.level = id; saveProgress(); go("placement"); }
+function placementDone(ok) { state.mood = ok ? "happy" : "idle"; go("home"); }
+function startLesson(id) {
+  const p = allLessons().find(x => x.id === id);
+  state.progress.level = p.level; saveProgress();
+  go("lesson", { current: p });
+}
+function startQuiz(onlyMistakes) {
+  const p = state.current;
+  if (onlyMistakes) {
+    const wrongTexts = state.mistakes.map(m => m.tanya);
+    state.queue = buildQuestions(p).filter(q => wrongTexts.includes(q.tanya));
+    state.mode = "ulang";
+  } else {
+    state.queue = buildQuestions(p);
+    state.mode = "normal";
+  }
+  const saved = !onlyMistakes && state.progress.resume[p.id] !== undefined ? state.progress.resume[p.id] : 0;
+  state.qIdx = Math.min(saved, state.queue.length - 1);
+  state.picked = null; state.score = 0; state.mistakes = []; state.busy = false;
+  go("quiz");
+}
+function answer(i) {
+  if (state.busy || state.picked !== null) return;
+  const q = state.queue[state.qIdx];
+  state.picked = i;
+  state.busy = true;
+  if (i === q.benar) {
+    state.score++;
+    state.progress.xp += 10;
+    state.progress.dailyDone += 10;
+    state.mood = "happy";
+    sfx(true);
+    showToast(pick(PRAISE) + " +10 XP", 900);
+    render();
+    setTimeout(advance, 600);
+  } else {
+    state.mistakes.push({ tanya: q.tanya, dipilih: q.pilihan[i], benar: q.pilihan[q.benar], jelas: q.jelas });
+    state.mood = "sad";
+    render();
+    sfx(false);
+    setTimeout(advance, 2200);
+  }
+}
+function advance() {
+  state.busy = false;
+  state.picked = null;
+  state.mood = "idle";
+  const p = state.current;
+  if (state.qIdx < state.queue.length - 1) {
+    state.qIdx++;
+    if (state.mode === "normal") state.progress.resume[p.id] = state.qIdx;
+    saveProgress();
+    render();
+  } else {
+    if (state.mode === "normal") {
+      delete state.progress.resume[p.id];
+      if (state.progress.completed[p.id] === undefined || state.mistakes.length === 0) {
+        state.progress.completed[p.id] = state.score;
+      }
+    }
+    saveProgress();
+    go("result");
+  }
+}
+function exitQuiz() {
+  if (state.mode === "normal") { state.progress.resume[state.current.id] = state.qIdx; saveProgress(); }
+  go("units");
+}
+function resetProgress() {
+  if (!confirm("Hapus semua progres untuk akun ini?")) return;
+  state.progress = Object.assign({}, DEFAULT_PROGRESS, { onboarded: true });
+  saveProgress();
+  go("home");
+}
+
+// ===== NAVIGASI & RENDER =====
+const TABS = [
+  { id: "home", label: "Beranda", ic: "⌂" },
+  { id: "takallam", label: "Takallam", ic: "📘" },
+  { id: "profile", label: "Profil", ic: "◉" }
+];
+const NO_NAV = ["dialog", "splash", "onboard", "levels", "placement", "lesson", "quiz", "result", "units"];
+
+function render() {
+  const fn = screens[state.screen] || screens.home;
+  app.innerHTML = fn();
+  const showNav = !NO_NAV.includes(state.screen);
+  nav.hidden = !showNav;
+  if (showNav) {
+    nav.innerHTML = TABS.map(t => `<button class="${state.screen === t.id ? "on" : ""}" onclick="go('${t.id}')" aria-label="${t.label}">
+      <span class="ic" aria-hidden="true">${t.ic}</span>${t.label}</button>`).join("");
+  }
+}
+
+// Mulai: muat progres (dari akun jika ada, jika tidak dari perangkat), lalu tampilkan layar awal.
+(async function start() {
+  const local = readLocal();
+  if (local) state.progress = Object.assign({}, DEFAULT_PROGRESS, local);
+  render();
+  const splashDone = new Promise(r => setTimeout(r, 1500));
+  await Promise.all([initCloud(), splashDone]);
+  if (state.progress.onboarded) go("home");
+  else go("onboard");
+})();
+</script>
+</body>
+</html>
