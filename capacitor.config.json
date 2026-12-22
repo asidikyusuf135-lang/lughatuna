@@ -1,0 +1,6 @@
+{
+  "appId": "com.hasbi.lughatuna",
+  "appName": "LUGHATUNA",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
